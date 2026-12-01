@@ -112,6 +112,12 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
           mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 1.5rem), transparent 100%);
 }
 
+/* while looping, messages fade in at the bottom and out at the top */
+.messages-viewport.looping {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1.5rem, #000 calc(100% - 1.5rem), transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 1.5rem, #000 calc(100% - 1.5rem), transparent 100%);
+}
+
 .messages-list {
   list-style: none;
   display: flex;
@@ -119,9 +125,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   gap: 0.8rem;
   padding-bottom: 1.5rem;
   will-change: transform;
-  transition: opacity 0.8s ease;
 }
-.messages-list.fading { opacity: 0; }
 
 .message {
   background: var(--panel);

@@ -410,45 +410,65 @@
       });
   }
 
-  /* ---------- Slow auto-scroll for messages that don't fit ---------- */
+  /* ---------- Never-ending scroll for messages that don't fit ----------
+   * When the messages are taller than the screen, a copy of them is added
+   * right after the originals and the list moves up continuously. When the
+   * first copy reaches the top, the offset wraps around, so it loops forever
+   * with no jump. */
   const scroller = (function () {
     const SPEED = 28;        // px per second (at 1080p; scaled with font size)
-    const PAUSE_TOP = 8000;  // ms to wait at the top
-    const PAUSE_END = 6000;  // ms to wait at the bottom
-    let offset = 0, state = "top", stateUntil = 0, last = 0;
+    const PAUSE_TOP = 6000;  // ms to wait before the first scroll after the messages change
+    let offset = 0, startAt = 0, last = 0;
     const wide = window.matchMedia("(min-width: 801px)");
 
-    function maxOffset() {
-      const vp = $("messages-viewport"), list = $("messages-list");
-      return Math.max(0, list.scrollHeight - vp.clientHeight);
+    function list() { return $("messages-list"); }
+    function clones() { return list().querySelectorAll(".clone"); }
+
+    function removeClones() {
+      Array.prototype.forEach.call(clones(), function (c) { c.remove(); });
+      $("messages-viewport").classList.remove("looping");
+    }
+    function addClones() {
+      const originals = Array.prototype.slice.call(list().children);
+      originals.forEach(function (li) {
+        const c = li.cloneNode(true);
+        c.classList.add("clone");
+        c.setAttribute("aria-hidden", "true");
+        list().appendChild(c);
+      });
+      $("messages-viewport").classList.add("looping");
+    }
+    /** Height of one full set of messages, including the gap before the copy. */
+    function loopHeight() {
+      const first = list().firstElementChild, firstClone = list().querySelector(".clone");
+      return first && firstClone ? firstClone.offsetTop - first.offsetTop : 0;
     }
     function apply() {
-      $("messages-list").style.transform = offset ? "translateY(" + (-offset) + "px)" : "";
+      list().style.transform = offset ? "translateY(" + (-offset) + "px)" : "";
     }
     function reset() {
-      offset = 0; state = "top"; stateUntil = performance.now() + PAUSE_TOP;
-      $("messages-list").classList.remove("fading");
+      removeClones();
+      offset = 0; startAt = performance.now() + PAUSE_TOP;
       apply();
     }
     function frame(now) {
       const dt = last ? Math.min(now - last, 100) : 0;
       last = now;
-      const max = wide.matches ? maxOffset() : 0;
-      if (max <= 1) {
-        if (offset) { offset = 0; apply(); }
-        state = "top"; stateUntil = now + PAUSE_TOP;
-      } else if (state === "top" && now >= stateUntil) {
-        state = "scroll";
-      } else if (state === "scroll") {
-        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 30;
-        offset = Math.min(max, offset + (SPEED * rem / 30) * dt / 1000);
-        apply();
-        if (offset >= max) { state = "end"; stateUntil = now + PAUSE_END; }
-      } else if (state === "end" && now >= stateUntil) {
-        state = "fade"; stateUntil = now + 900;
-        $("messages-list").classList.add("fading");
-      } else if (state === "fade" && now >= stateUntil) {
-        reset();
+      const vpHeight = $("messages-viewport").clientHeight;
+      if (!wide.matches) {
+        if (clones().length) reset();
+      } else if (!clones().length) {
+        if (list().scrollHeight > vpHeight + 1) addClones(); // doesn't fit: start looping
+      } else {
+        const loop = loopHeight();
+        if (loop <= vpHeight) {
+          reset(); // fits again (e.g. a message was removed)
+        } else if (now >= startAt) {
+          const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 30;
+          offset += (SPEED * rem / 30) * dt / 1000;
+          if (offset >= loop) offset -= loop; // seamless wrap
+          apply();
+        }
       }
       requestAnimationFrame(frame);
     }
