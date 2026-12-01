@@ -37,6 +37,10 @@
         </g>
         <path d="M22 54h28a10 10 0 0 0 0-20 14 14 0 0 0-26.5 3.5A8.5 8.5 0 0 0 22 54z" fill="#d9e2ec"/>
       </symbol>
+      <symbol id="wx-partly-night" viewBox="0 0 64 64">
+        <path d="M30 6a17 17 0 1 0 14 26A14 14 0 0 1 30 6z" fill="#f4e7a1"/>
+        <path d="M22 54h28a10 10 0 0 0 0-20 14 14 0 0 0-26.5 3.5A8.5 8.5 0 0 0 22 54z" fill="#d9e2ec"/>
+      </symbol>
       <symbol id="wx-fog" viewBox="0 0 64 64">
         <path d="M18 38h30a10 10 0 0 0 0-20 14 14 0 0 0-26.5 3.5A8.5 8.5 0 0 0 18 38z" fill="#b8c4d0"/>
         <g stroke="#b8c4d0" stroke-width="4" stroke-linecap="round">
@@ -90,14 +94,20 @@
         <div class="weather-now">
           <svg id="weather-icon" class="weather-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#wx-partly"></use></svg>
           <div id="weather-temp" class="weather-temp">--°</div>
+          <div class="weather-text">
+            <div id="weather-desc" class="weather-desc">טוען…</div>
+            <div class="weather-wind">רוח <span id="weather-wind">--</span></div>
+          </div>
         </div>
-        <div id="weather-desc" class="weather-desc">טוען…</div>
         <dl class="weather-stats">
           <div><dt>מקסימום</dt><dd id="weather-max">--°</dd></div>
           <div><dt>מינימום</dt><dd id="weather-min">--°</dd></div>
           <div><dt>סיכוי לגשם</dt><dd id="weather-rain">--%</dd></div>
-          <div><dt>רוח</dt><dd id="weather-wind">-- קמ״ש</dd></div>
         </dl>
+        <div id="hourly-section" class="hourly-section" hidden>
+          <h3 class="hourly-title">24 השעות הקרובות</h3>
+          <ol id="weather-hourly" class="hourly"></ol>
+        </div>
         <p id="weather-updated" class="updated"></p>
       </div>
     </aside>

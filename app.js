@@ -196,7 +196,7 @@
     const map = {
       0: ["בהיר", day ? "sun" : "moon"],
       1: ["בהיר ברובו", day ? "sun" : "moon"],
-      2: ["מעונן חלקית", "partly"],
+      2: ["מעונן חלקית", day ? "partly" : "partly-night"],
       3: ["מעונן", "cloud"],
       45: ["ערפל", "fog"],
       48: ["ערפל קופא", "fog"],
@@ -259,6 +259,8 @@
     refreshMinutes: Math.max(1, Number(cfg.refreshMinutes) || 10)
   };
   const REFRESH_MS = settings.refreshMinutes * 60 * 1000;
+  const HOURLY_SLOTS = 8; // 8 slots x 3 hours = the next 24 hours
+  const HOURLY_STEP = 3;
   const $ = function (id) { return document.getElementById(id); };
 
   /* ---------- tiny localStorage cache (last good data survives a reload) ---------- */
@@ -461,6 +463,59 @@
     $("weather-min").textContent = w.min == null ? "--" : Math.round(w.min) + "°";
     $("weather-rain").textContent = w.rain == null ? "--" : Math.round(w.rain) + "%";
     $("weather-wind").textContent = w.wind == null ? "--" : Math.round(w.wind) + " קמ״ש";
+    renderHourly(w.hourly);
+  }
+
+  /** Pick the next 24 hours in 3-hour steps from Open-Meteo's hourly arrays. */
+  function hourlySlots(h, currentTime) {
+    if (!h || !Array.isArray(h.time)) return [];
+    let start = h.time.findIndex(function (t) { return t > (currentTime || ""); });
+    if (start < 0) return [];
+    const slots = [];
+    for (let i = start; i < h.time.length && slots.length < HOURLY_SLOTS; i += HOURLY_STEP) {
+      slots.push({
+        time: h.time[i], // local time, e.g. "2026-12-01T16:00"
+        temp: h.temperature_2m ? h.temperature_2m[i] : null,
+        code: h.weather_code ? h.weather_code[i] : null,
+        rain: h.precipitation_probability ? h.precipitation_probability[i] : null,
+        isDay: h.is_day ? h.is_day[i] : 1
+      });
+    }
+    return slots;
+  }
+
+  function renderHourly(slots) {
+    const now = Date.now();
+    // drop hours that have passed (matters only when showing saved data)
+    const upcoming = (slots || []).filter(function (s) {
+      const t = new Date(s.time).getTime();
+      return !isNaN(t) && t > now - 60 * 60 * 1000;
+    });
+    const section = $("hourly-section");
+    if (!upcoming.length) { section.hidden = true; return; }
+    const SVG = "http://www.w3.org/2000/svg";
+    const frag = document.createDocumentFragment();
+    upcoming.forEach(function (s) {
+      const info = weatherInfo(s.code, s.isDay);
+      const li = el("li", "hour");
+      li.appendChild(el("span", "hour-time", s.time.slice(11, 16)));
+      const svg = document.createElementNS(SVG, "svg");
+      svg.setAttribute("class", "hour-icon");
+      svg.setAttribute("viewBox", "0 0 64 64");
+      svg.setAttribute("aria-hidden", "true");
+      const use = document.createElementNS(SVG, "use");
+      use.setAttribute("href", "#wx-" + info.icon);
+      svg.appendChild(use);
+      li.appendChild(svg);
+      li.appendChild(el("span", "hour-temp", s.temp == null ? "--" : Math.round(s.temp) + "°"));
+      const rain = s.rain == null ? 0 : Math.round(s.rain);
+      const r = el("span", "hour-rain" + (rain >= 30 ? " likely" : ""), rain + "%");
+      r.title = "סיכוי לגשם";
+      li.appendChild(r);
+      frag.appendChild(li);
+    });
+    $("weather-hourly").replaceChildren(frag);
+    section.hidden = false;
   }
 
   function setWeatherUpdated(ts, stale) {
@@ -474,7 +529,8 @@
       "&longitude=" + encodeURIComponent(w.longitude) +
       "&current=temperature_2m,weather_code,wind_speed_10m,is_day" +
       "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
-      "&timezone=Asia%2FJerusalem&forecast_days=1";
+      "&hourly=temperature_2m,weather_code,precipitation_probability,is_day" +
+      "&timezone=Asia%2FJerusalem&forecast_days=2";
     return fetchWithTimeout(url, 20000)
       .then(function (res) { return res.json(); })
       .then(function (j) {
@@ -487,7 +543,8 @@
           isDay: j.current.is_day,
           max: d.temperature_2m_max ? d.temperature_2m_max[0] : null,
           min: d.temperature_2m_min ? d.temperature_2m_min[0] : null,
-          rain: d.precipitation_probability_max ? d.precipitation_probability_max[0] : null
+          rain: d.precipitation_probability_max ? d.precipitation_probability_max[0] : null,
+          hourly: hourlySlots(j.hourly, j.current.time)
         };
         renderWeather(data);
         setWeatherUpdated(Date.now(), false);
@@ -496,10 +553,8 @@
       .catch(function (err) {
         console.warn("Weather fetch failed, keeping last good data:", err);
         const cached = cache.get("weather");
-        if (cached && cached.data && $("weather-temp").textContent === "--°") {
-          renderWeather(cached.data);
-          setWeatherUpdated(cached.at, true);
-        } else if (cached) {
+        if (cached && cached.data) {
+          renderWeather(cached.data); // also drops forecast hours that have already passed
           setWeatherUpdated(cached.at, true);
         }
       });

@@ -37,7 +37,7 @@ body {
   cursor: none; /* no mouse pointer on the lobby screen */
 }
 
-h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 
 /* ---------- Header ---------- */
 .top {
@@ -188,7 +188,7 @@ h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
 .weather-panel {
   background: var(--panel);
   border-radius: var(--radius);
-  padding: 1rem;
+  padding: 0.8rem;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -200,7 +200,7 @@ h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
   display: flex;
   flex-direction: column;
   flex: 1;
-  gap: 0.6rem;
+  gap: 0.45rem;
 }
 
 .weather-now {
@@ -210,38 +210,76 @@ h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
   gap: 0.6rem;
 }
 
-.weather-icon { width: 5rem; height: 5rem; flex-shrink: 0; }
+.weather-icon { width: 3.6rem; height: 3.6rem; flex-shrink: 0; }
 
 .weather-temp {
-  font-size: 4.2rem;
+  font-size: 3.4rem;
   font-weight: 800;
   line-height: 1;
   direction: ltr;
 }
 
+.weather-text { min-width: 0; }
+
 .weather-desc {
-  text-align: center;
-  font-size: 1.4rem;
+  font-size: 1.2rem;
+  line-height: 1.15;
   font-weight: 700;
+}
+
+.weather-wind {
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .weather-stats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
-  margin-top: 0.4rem;
 }
 
 .weather-stats > div {
   background: var(--panel-2);
   border-radius: var(--radius);
-  padding: 0.4rem 0.6rem;
+  padding: 0.25rem 0.5rem;
   text-align: center;
   min-width: 0;
 }
 
-.weather-stats dt { font-size: 0.85rem; color: var(--muted); }
-.weather-stats dd { font-size: 1.4rem; font-weight: 800; }
+.weather-stats dt { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.weather-stats dd { font-size: 1.25rem; font-weight: 800; }
+
+/* next 24 hours, in 3-hour steps */
+.hourly-section { margin-top: 0.3rem; }
+.hourly-section[hidden] { display: none; }
+.hourly-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 0.3rem;
+}
+.hourly {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.hour {
+  background: var(--panel-2);
+  border-radius: var(--radius);
+  padding: 0.25rem 0.1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  line-height: 1.15;
+}
+.hour-time { font-size: 0.75rem; color: var(--muted); direction: ltr; }
+.hour-icon { width: 1.8rem; height: 1.8rem; margin: 0.05rem 0; }
+.hour-temp { font-size: 1.1rem; font-weight: 800; }
+.hour-rain { font-size: 0.7rem; color: var(--muted); }
+.hour-rain.likely { color: var(--accent); font-weight: 700; }
 
 .updated {
   margin-top: auto;
@@ -333,6 +371,7 @@ h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
   /* on a phone the weather comes first, then the messages */
   .weather-panel { order: -1; }
   .weather-icon { width: 4rem; height: 4rem; }
+  .weather-now { flex-wrap: wrap; }
   .weather-temp { font-size: 3.2rem; }
 
   .messages-viewport {
