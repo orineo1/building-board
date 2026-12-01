@@ -1,0 +1,631 @@
+/*
+ * Building notice board – app logic.
+ * All settings live in config.js. Nothing here needs to be edited by the committee.
+ */
+(function () {
+  "use strict";
+
+  /* =====================================================================
+   * Pure helpers (no DOM) – also exported for the Node test in tests/
+   * ===================================================================== */
+
+  /**
+   * RFC 4180 CSV parser. Handles quoted fields, "" escapes, commas and
+   * line breaks inside quotes, CRLF/LF line endings and a leading BOM.
+   * Returns an array of rows, each an array of strings.
+   */
+  function parseCSV(text) {
+    const rows = [];
+    let row = [];
+    let field = "";
+    let inQuotes = false;
+    let i = 0;
+    if (text.charCodeAt(0) === 0xfeff) i = 1; // BOM
+    const n = text.length;
+
+    for (; i < n; i++) {
+      const c = text[i];
+      if (inQuotes) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; }
+          else inQuotes = false;
+        } else {
+          field += c;
+        }
+      } else if (c === '"') {
+        inQuotes = true;
+      } else if (c === ",") {
+        row.push(field); field = "";
+      } else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(field); field = "";
+        rows.push(row); row = [];
+      } else {
+        field += c;
+      }
+    }
+    // last field / row (file may not end with a newline)
+    if (field !== "" || row.length > 0) {
+      row.push(field);
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  /** Parse dd/mm/yyyy (also d.m.yy, d-m-yyyy and yyyy-mm-dd). Returns a local Date at 00:00 or null. */
+  function parseDate(value) {
+    const s = String(value || "").trim();
+    if (!s) return null;
+    let d, m, y;
+    let match = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (match) {
+      y = +match[1]; m = +match[2]; d = +match[3];
+    } else {
+      match = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);
+      if (!match) return null;
+      d = +match[1]; m = +match[2]; y = +match[3];
+      if (y < 100) y += 2000;
+    }
+    if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+    const date = new Date(y, m - 1, d);
+    if (date.getMonth() !== m - 1) return null; // e.g. 31/02
+    return date;
+  }
+
+  function formatDate(date) {
+    const dd = String(date.getDate()).padStart(2, "0");
+    const mm = String(date.getMonth() + 1).padStart(2, "0");
+    return dd + "/" + mm + "/" + date.getFullYear();
+  }
+
+  const HEADER_KEYS = {
+    "תאריך": "date",
+    "כותרת": "title",
+    "הודעה": "body",
+    "חשוב": "important",
+    "עד תאריך": "until"
+  };
+  const DEFAULT_ORDER = ["date", "title", "body", "important", "until"];
+
+  function normHeader(h) {
+    return String(h || "").replace(/\s+/g, " ").trim();
+  }
+
+  function isYes(v) {
+    const s = String(v || "").trim().toLowerCase();
+    return s === "כן" || s === "v" || s === "✓" || s === "x" || s === "yes" || s === "true" || s === "1";
+  }
+
+  /**
+   * Turn CSV text into the list of messages to show:
+   * drops empty and expired rows, important first, then newest first.
+   */
+  function messagesFromCSV(text, now) {
+    now = now || new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const rows = parseCSV(text);
+    if (!rows.length) return [];
+
+    // Map columns by their Hebrew header; fall back to the documented order.
+    const header = rows[0].map(normHeader);
+    const hasHeader = header.some(function (h) { return HEADER_KEYS[h]; });
+    const colOf = {};
+    if (hasHeader) {
+      header.forEach(function (h, idx) {
+        const key = HEADER_KEYS[h];
+        if (key && colOf[key] === undefined) colOf[key] = idx;
+      });
+    }
+    DEFAULT_ORDER.forEach(function (key, idx) {
+      if (colOf[key] === undefined && !hasHeader) colOf[key] = idx;
+    });
+    const dataRows = hasHeader ? rows.slice(1) : rows;
+    const get = function (r, key) {
+      const idx = colOf[key];
+      return idx === undefined ? "" : String(r[idx] === undefined ? "" : r[idx]).trim();
+    };
+
+    const list = [];
+    dataRows.forEach(function (r, order) {
+      const title = get(r, "title");
+      const body = get(r, "body");
+      if (!title && !body) return; // empty row
+
+      const until = parseDate(get(r, "until"));
+      if (until && until < today) return; // expired (shown through the end of that day)
+
+      const date = parseDate(get(r, "date"));
+      list.push({
+        title: title,
+        body: body,
+        important: isYes(get(r, "important")),
+        date: date ? formatDate(date) : get(r, "date"),
+        time: date ? date.getTime() : -Infinity,
+        order: order
+      });
+    });
+
+    list.sort(function (a, b) {
+      if (a.important !== b.important) return a.important ? -1 : 1;
+      if (a.time !== b.time) return b.time - a.time;
+      return a.order - b.order; // same date: keep sheet order
+    });
+    return list;
+  }
+
+  /** Number (1–999) in Hebrew letters, e.g. 15 → ט״ו, 787 → תשפ״ז. */
+  function hebrewNumeral(num) {
+    const ones = ["", "א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט"];
+    const tens = ["", "י", "כ", "ל", "מ", "נ", "ס", "ע", "פ", "צ"];
+    const hundreds = ["", "ק", "ר", "ש", "ת"];
+    let n = num % 1000;
+    let h = Math.floor(n / 100);
+    n %= 100;
+    let s = "";
+    while (h > 4) { s += "ת"; h -= 4; }
+    s += hundreds[h];
+    if (n === 15) s += "טו";
+    else if (n === 16) s += "טז";
+    else s += tens[Math.floor(n / 10)] + ones[n % 10];
+    if (!s) return String(num);
+    return s.length === 1 ? s + "׳" : s.slice(0, -1) + "״" + s.slice(-1);
+  }
+
+  /** Hebrew calendar date, e.g. "י׳ בכסלו תשפ״ז". Returns "" if unsupported. */
+  function hebrewDate(date) {
+    try {
+      const parts = new Intl.DateTimeFormat("he-u-ca-hebrew", {
+        day: "numeric", month: "long", year: "numeric"
+      }).formatToParts(date);
+      const yearPart = parts.find(function (p) { return p.type === "year"; });
+      const yearNum = yearPart ? parseInt(yearPart.value, 10) : NaN;
+      if (yearPart && !isNaN(yearNum) && yearNum < 5000) return ""; // no Hebrew calendar support
+      return parts.map(function (p) {
+        const v = parseInt(p.value, 10);
+        if ((p.type === "day" || p.type === "year") && !isNaN(v)) return hebrewNumeral(v);
+        return p.value;
+      }).join("");
+    } catch (e) {
+      return "";
+    }
+  }
+
+  /** WMO weather code → Hebrew description + icon id. */
+  function weatherInfo(code, isDay) {
+    const day = isDay !== 0;
+    const map = {
+      0: ["בהיר", day ? "sun" : "moon"],
+      1: ["בהיר ברובו", day ? "sun" : "moon"],
+      2: ["מעונן חלקית", "partly"],
+      3: ["מעונן", "cloud"],
+      45: ["ערפל", "fog"],
+      48: ["ערפל קופא", "fog"],
+      51: ["טפטוף קל", "drizzle"],
+      53: ["טפטוף", "drizzle"],
+      55: ["טפטוף חזק", "drizzle"],
+      56: ["טפטוף קופא", "drizzle"],
+      57: ["טפטוף קופא חזק", "drizzle"],
+      61: ["גשם", "rain"],
+      63: ["גשם בינוני", "rain"],
+      65: ["גשם כבד", "rain"],
+      66: ["גשם קופא", "rain"],
+      67: ["גשם קופא כבד", "rain"],
+      71: ["שלג קל", "snow"],
+      73: ["שלג", "snow"],
+      75: ["שלג כבד", "snow"],
+      77: ["פתיתי שלג", "snow"],
+      80: ["ממטרים קלים", "rain"],
+      81: ["ממטרים", "rain"],
+      82: ["ממטרים עזים", "rain"],
+      85: ["ממטרי שלג", "snow"],
+      86: ["ממטרי שלג כבדים", "snow"],
+      95: ["סופת רעמים", "storm"],
+      96: ["סופת רעמים וברד", "storm"],
+      99: ["סופת רעמים וברד כבד", "storm"]
+    };
+    const hit = map[code];
+    return hit ? { text: hit[0], icon: hit[1] } : { text: "", icon: "partly" };
+  }
+
+  /** Decode HTML entities in a feed title, as plain text (no markup is ever inserted). */
+  function decodeEntities(s) {
+    if (typeof DOMParser === "undefined" || !/[&<]/.test(s)) return s;
+    const doc = new DOMParser().parseFromString("<!doctype html><body>" + s, "text/html");
+    return (doc.body.textContent || "").trim();
+  }
+
+  const api = {
+    parseCSV: parseCSV,
+    parseDate: parseDate,
+    messagesFromCSV: messagesFromCSV,
+    hebrewNumeral: hebrewNumeral,
+    hebrewDate: hebrewDate,
+    weatherInfo: weatherInfo
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof document === "undefined") return; // running under Node (tests)
+
+  /* =====================================================================
+   * Browser part
+   * ===================================================================== */
+
+  const cfg = (typeof CONFIG !== "undefined" && CONFIG) || {};
+  const settings = {
+    buildingName: cfg.buildingName || "לוח מודעות הבניין",
+    messagesCsvUrl: String(cfg.messagesCsvUrl || "").trim(),
+    weather: Object.assign({ city: "רחובות", latitude: 31.8928, longitude: 34.8113 }, cfg.weather || {}),
+    newsRssUrl: cfg.newsRssUrl || "https://www.ynet.co.il/Integration/StoryRss2.xml",
+    newsCount: Math.max(1, Number(cfg.newsCount) || 8),
+    refreshMinutes: Math.max(1, Number(cfg.refreshMinutes) || 10)
+  };
+  const REFRESH_MS = settings.refreshMinutes * 60 * 1000;
+  const $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- tiny localStorage cache (last good data survives a reload) ---------- */
+  const cache = {
+    get: function (key) {
+      try { return JSON.parse(localStorage.getItem("board." + key)); } catch (e) { return null; }
+    },
+    set: function (key, data) {
+      try { localStorage.setItem("board." + key, JSON.stringify({ at: Date.now(), data: data })); } catch (e) { /* ignore */ }
+    }
+  };
+
+  function fetchWithTimeout(url, ms) {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 20000) : null;
+    return fetch(url, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res;
+      })
+      .finally(function () { if (timer) clearTimeout(timer); });
+  }
+
+  function timeHM(ts) {
+    return new Date(ts).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", hour12: false });
+  }
+
+  function el(tag, className, text) {
+    const e = document.createElement(tag);
+    if (className) e.className = className;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  /* ---------- Header: name, clock, dates ---------- */
+  document.title = settings.buildingName;
+  $("building-name").textContent = settings.buildingName;
+
+  const gregFmt = new Intl.DateTimeFormat("he-IL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const clockFmt = new Intl.DateTimeFormat("he-IL", { hour: "2-digit", minute: "2-digit", hour12: false });
+  let lastDateKey = "";
+
+  function tickClock() {
+    const now = new Date();
+    $("clock").textContent = clockFmt.format(now);
+    const key = now.toDateString();
+    if (key !== lastDateKey) {
+      lastDateKey = key;
+      $("date-greg").textContent = gregFmt.format(now);
+      $("date-heb").textContent = hebrewDate(now);
+      if (currentMessagesCsv !== null) renderMessagesFromCsv(currentMessagesCsv); // re-check expiry at midnight
+    }
+    maybeDailyReload(now);
+  }
+
+  /* ---------- Daily full reload (only if the site is reachable, never a blank screen) ---------- */
+  const loadedAt = new Date();
+  let reloadPending = false;
+  function maybeDailyReload(now) {
+    if (reloadPending) return;
+    const newDay = now.toDateString() !== loadedAt.toDateString() && now.getHours() >= 3;
+    const tooOld = now - loadedAt > 26 * 3600 * 1000;
+    if (!newDay && !tooOld) return;
+    reloadPending = true;
+    fetchWithTimeout(location.href.split("#")[0], 15000)
+      .then(function () { location.reload(); })
+      .catch(function () { setTimeout(function () { reloadPending = false; }, 5 * 60 * 1000); });
+  }
+
+  /* ---------- Committee messages ---------- */
+  const EXAMPLE_MESSAGES = [
+    { title: "ברוכים הבאים ללוח המודעות", body: "כאן יופיעו הודעות ועד הבית.\nההודעות נערכות בגיליון Google Sheets ומתעדכנות כאן אוטומטית.", important: true, date: "" },
+    { title: "ניקיון חדר המדרגות", body: "הניקיון מתבצע בכל יום שלישי בבוקר. נא לא להשאיר חפצים במעברים.", important: false, date: "" },
+    { title: "אסיפת דיירים", body: "אסיפת הדיירים הבאה תתקיים בלובי. פרטים נוספים יפורסמו בהמשך.", important: false, date: "" }
+  ];
+
+  let currentMessagesCsv = null;
+  let messagesSignature = "";
+
+  function renderMessages(list) {
+    const sig = JSON.stringify(list);
+    if (sig === messagesSignature) return; // nothing changed – don't restart the scroll
+    messagesSignature = sig;
+
+    const ul = $("messages-list");
+    const frag = document.createDocumentFragment();
+    if (!list.length) {
+      const li = el("li", "message");
+      li.appendChild(el("p", "message-body", "אין הודעות חדשות כרגע."));
+      frag.appendChild(li);
+    }
+    list.forEach(function (m) {
+      const li = el("li", "message" + (m.important ? " important" : ""));
+      const head = el("div", "message-head");
+      if (m.title) head.appendChild(el("h3", "message-title", m.title));
+      if (m.important) head.appendChild(el("span", "message-badge", "חשוב"));
+      if (m.date) head.appendChild(el("span", "message-date", m.date));
+      li.appendChild(head);
+      if (m.body) li.appendChild(el("p", "message-body", m.body));
+      frag.appendChild(li);
+    });
+    ul.replaceChildren(frag);
+    scroller.reset();
+  }
+
+  function renderMessagesFromCsv(csv) {
+    renderMessages(messagesFromCSV(csv, new Date()).map(function (m) {
+      return { title: m.title, body: m.body, important: m.important, date: m.date };
+    }));
+  }
+
+  function showNote(text) {
+    const note = $("messages-note");
+    note.textContent = text || "";
+    note.hidden = !text;
+  }
+
+  function loadMessages() {
+    if (!settings.messagesCsvUrl) {
+      renderMessages(EXAMPLE_MESSAGES);
+      showNote("אלו הודעות לדוגמה. כדי לחבר את גיליון ההודעות, הדביקו את קישור ה-CSV של הגיליון בשדה messagesCsvUrl בקובץ config.js (ההסבר המלא בקובץ README.md).");
+      return Promise.resolve();
+    }
+    return fetchWithTimeout(settings.messagesCsvUrl, 20000)
+      .then(function (res) { return res.text(); })
+      .then(function (text) {
+        if (/^\s*<(!doctype|html)/i.test(text)) throw new Error("Got HTML instead of CSV – check the link");
+        currentMessagesCsv = text;
+        cache.set("messagesCsv", text);
+        renderMessagesFromCsv(text);
+        showNote("");
+      })
+      .catch(function (err) {
+        console.warn("Messages fetch failed, keeping last good data:", err);
+        if (currentMessagesCsv === null) {
+          const cached = cache.get("messagesCsv");
+          if (cached && typeof cached.data === "string") {
+            currentMessagesCsv = cached.data;
+            renderMessagesFromCsv(cached.data);
+          } else if (!messagesSignature) {
+            renderMessages([{ title: "ההודעות ייטענו בקרוב", body: "", important: false, date: "" }]);
+          }
+        }
+      });
+  }
+
+  /* ---------- Slow auto-scroll for messages that don't fit ---------- */
+  const scroller = (function () {
+    const SPEED = 28;        // px per second (at 1080p; scaled with font size)
+    const PAUSE_TOP = 8000;  // ms to wait at the top
+    const PAUSE_END = 6000;  // ms to wait at the bottom
+    let offset = 0, state = "top", stateUntil = 0, last = 0;
+    const wide = window.matchMedia("(min-width: 801px)");
+
+    function maxOffset() {
+      const vp = $("messages-viewport"), list = $("messages-list");
+      return Math.max(0, list.scrollHeight - vp.clientHeight);
+    }
+    function apply() {
+      $("messages-list").style.transform = offset ? "translateY(" + (-offset) + "px)" : "";
+    }
+    function reset() {
+      offset = 0; state = "top"; stateUntil = performance.now() + PAUSE_TOP;
+      $("messages-list").classList.remove("fading");
+      apply();
+    }
+    function frame(now) {
+      const dt = last ? Math.min(now - last, 100) : 0;
+      last = now;
+      const max = wide.matches ? maxOffset() : 0;
+      if (max <= 1) {
+        if (offset) { offset = 0; apply(); }
+        state = "top"; stateUntil = now + PAUSE_TOP;
+      } else if (state === "top" && now >= stateUntil) {
+        state = "scroll";
+      } else if (state === "scroll") {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 30;
+        offset = Math.min(max, offset + (SPEED * rem / 30) * dt / 1000);
+        apply();
+        if (offset >= max) { state = "end"; stateUntil = now + PAUSE_END; }
+      } else if (state === "end" && now >= stateUntil) {
+        state = "fade"; stateUntil = now + 900;
+        $("messages-list").classList.add("fading");
+      } else if (state === "fade" && now >= stateUntil) {
+        reset();
+      }
+      requestAnimationFrame(frame);
+    }
+    return { start: function () { reset(); requestAnimationFrame(frame); }, reset: reset };
+  })();
+
+  /* ---------- Weather (Open-Meteo) ---------- */
+  function renderWeather(w) {
+    const info = weatherInfo(w.code, w.isDay);
+    $("weather-city").textContent = "מזג האוויר ב" + settings.weather.city;
+    $("weather-temp").textContent = Math.round(w.temp) + "°";
+    $("weather-desc").textContent = info.text || "—";
+    $("weather-icon").querySelector("use").setAttribute("href", "#wx-" + info.icon);
+    $("weather-max").textContent = w.max == null ? "--" : Math.round(w.max) + "°";
+    $("weather-min").textContent = w.min == null ? "--" : Math.round(w.min) + "°";
+    $("weather-rain").textContent = w.rain == null ? "--" : Math.round(w.rain) + "%";
+    $("weather-wind").textContent = w.wind == null ? "--" : Math.round(w.wind) + " קמ״ש";
+  }
+
+  function setWeatherUpdated(ts, stale) {
+    $("weather-updated").textContent = ts ? "עודכן ב-" + timeHM(ts) + (stale ? " (נתונים שמורים)" : "") : "";
+  }
+
+  function loadWeather() {
+    const w = settings.weather;
+    const url = "https://api.open-meteo.com/v1/forecast" +
+      "?latitude=" + encodeURIComponent(w.latitude) +
+      "&longitude=" + encodeURIComponent(w.longitude) +
+      "&current=temperature_2m,weather_code,wind_speed_10m,is_day" +
+      "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+      "&timezone=Asia%2FJerusalem&forecast_days=1";
+    return fetchWithTimeout(url, 20000)
+      .then(function (res) { return res.json(); })
+      .then(function (j) {
+        if (!j || !j.current || typeof j.current.temperature_2m !== "number") throw new Error("Bad weather data");
+        const d = j.daily || {};
+        const data = {
+          temp: j.current.temperature_2m,
+          code: j.current.weather_code,
+          wind: j.current.wind_speed_10m,
+          isDay: j.current.is_day,
+          max: d.temperature_2m_max ? d.temperature_2m_max[0] : null,
+          min: d.temperature_2m_min ? d.temperature_2m_min[0] : null,
+          rain: d.precipitation_probability_max ? d.precipitation_probability_max[0] : null
+        };
+        renderWeather(data);
+        setWeatherUpdated(Date.now(), false);
+        cache.set("weather", data);
+      })
+      .catch(function (err) {
+        console.warn("Weather fetch failed, keeping last good data:", err);
+        const cached = cache.get("weather");
+        if (cached && cached.data && $("weather-temp").textContent === "--°") {
+          renderWeather(cached.data);
+          setWeatherUpdated(cached.at, true);
+        } else if (cached) {
+          setWeatherUpdated(cached.at, true);
+        }
+      });
+  }
+
+  /* ---------- News ticker (ynet RSS via public CORS proxies) ---------- */
+  function newsViaRss2Json() {
+    const url = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(settings.newsRssUrl);
+    return fetchWithTimeout(url, 20000)
+      .then(function (res) { return res.json(); })
+      .then(function (j) {
+        if (!j || j.status !== "ok" || !Array.isArray(j.items)) throw new Error("rss2json failed");
+        return j.items.map(function (it) { return it.title; });
+      });
+  }
+
+  function newsViaAllOrigins() {
+    const url = "https://api.allorigins.win/raw?url=" + encodeURIComponent(settings.newsRssUrl);
+    return fetchWithTimeout(url, 20000)
+      .then(function (res) { return res.text(); })
+      .then(function (xmlText) {
+        const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+        if (doc.getElementsByTagName("parsererror").length) throw new Error("Bad RSS XML");
+        const items = Array.prototype.slice.call(doc.getElementsByTagName("item"));
+        return items.map(function (item) {
+          const t = item.getElementsByTagName("title")[0];
+          return t ? t.textContent : "";
+        });
+      });
+  }
+
+  let newsSignature = "";
+  function renderNews(titles) {
+    const ticker = $("ticker");
+    if (!titles.length) { ticker.hidden = true; return; }
+    const sig = JSON.stringify(titles);
+    if (sig === newsSignature && !ticker.hidden) return;
+    newsSignature = sig;
+    ticker.hidden = false;
+
+    const track = $("ticker-track");
+    const buildCopy = function () {
+      const group = el("div", "ticker-group");
+      group.style.display = "flex";
+      titles.forEach(function (t) { group.appendChild(el("span", "ticker-item", t)); });
+      return group;
+    };
+    track.replaceChildren(buildCopy());
+    // Make one copy at least as wide as the screen, then duplicate it for a seamless loop.
+    const windowWidth = track.parentElement.clientWidth || window.innerWidth;
+    let guard = 0;
+    while (track.firstChild.scrollWidth < windowWidth && guard++ < 10) {
+      titles.forEach(function (t) { track.firstChild.appendChild(el("span", "ticker-item", t)); });
+    }
+    track.appendChild(track.firstChild.cloneNode(true));
+    const copyWidth = track.firstChild.scrollWidth;
+    const pxPerSecond = Math.max(60, window.innerWidth / 16); // slow and readable
+    track.style.setProperty("--ticker-duration", Math.round(copyWidth / pxPerSecond) + "s");
+    // restart the animation
+    track.style.animation = "none";
+    void track.offsetWidth;
+    track.style.animation = "";
+  }
+
+  function cleanTitles(list) {
+    return list
+      .map(function (t) { return decodeEntities(String(t || "")).replace(/\s+/g, " ").trim(); })
+      .filter(Boolean)
+      .slice(0, settings.newsCount);
+  }
+
+  function loadNews() {
+    return newsViaRss2Json()
+      .catch(function (err) {
+        console.warn("rss2json failed, trying allorigins:", err);
+        return newsViaAllOrigins();
+      })
+      .then(function (titles) {
+        titles = cleanTitles(titles);
+        if (!titles.length) throw new Error("No headlines");
+        cache.set("news", titles);
+        renderNews(titles);
+      })
+      .catch(function (err) {
+        console.warn("News unavailable:", err);
+        if (newsSignature) return; // keep showing the last good headlines
+        const cached = cache.get("news");
+        // use cached headlines only if they are less than 6 hours old
+        if (cached && Array.isArray(cached.data) && Date.now() - cached.at < 6 * 3600 * 1000) {
+          renderNews(cached.data);
+        } else {
+          $("ticker").hidden = true; // hide quietly
+        }
+      });
+  }
+
+  /* ---------- Start ---------- */
+  function refreshAll() {
+    loadMessages();
+    loadWeather();
+    loadNews();
+  }
+
+  // Show cached data immediately so the screen is never empty while loading.
+  (function showCachedFirst() {
+    if (settings.messagesCsvUrl) {
+      const m = cache.get("messagesCsv");
+      if (m && typeof m.data === "string") { currentMessagesCsv = m.data; renderMessagesFromCsv(m.data); }
+    }
+    const w = cache.get("weather");
+    if (w && w.data) { renderWeather(w.data); setWeatherUpdated(w.at, true); }
+    else $("weather-city").textContent = "מזג האוויר ב" + settings.weather.city;
+  })();
+
+  tickClock();
+  setInterval(tickClock, 1000);
+  scroller.start();
+  refreshAll();
+  setInterval(refreshAll, REFRESH_MS);
+
+  let resizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      if (newsSignature) { const t = JSON.parse(newsSignature); newsSignature = ""; renderNews(t); }
+      scroller.reset();
+    }, 300);
+  });
+})();

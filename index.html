@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>לוח מודעות הבניין</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Weather icons (used via <use href="#wx-...">) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="wx-sun" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="12" fill="#ffcc33"/>
+        <g stroke="#ffcc33" stroke-width="4" stroke-linecap="round">
+          <line x1="32" y1="6" x2="32" y2="13"/><line x1="32" y1="51" x2="32" y2="58"/>
+          <line x1="6" y1="32" x2="13" y2="32"/><line x1="51" y1="32" x2="58" y2="32"/>
+          <line x1="13.6" y1="13.6" x2="18.5" y2="18.5"/><line x1="45.5" y1="45.5" x2="50.4" y2="50.4"/>
+          <line x1="13.6" y1="50.4" x2="18.5" y2="45.5"/><line x1="45.5" y1="18.5" x2="50.4" y2="13.6"/>
+        </g>
+      </symbol>
+      <symbol id="wx-moon" viewBox="0 0 64 64">
+        <path d="M40 8a24 24 0 1 0 16 40A20 20 0 0 1 40 8z" fill="#f4e7a1"/>
+      </symbol>
+      <symbol id="wx-cloud" viewBox="0 0 64 64">
+        <path d="M18 48h30a11 11 0 0 0 0-22 15 15 0 0 0-28.5 4A9 9 0 0 0 18 48z" fill="#d9e2ec"/>
+      </symbol>
+      <symbol id="wx-partly" viewBox="0 0 64 64">
+        <circle cx="22" cy="22" r="10" fill="#ffcc33"/>
+        <g stroke="#ffcc33" stroke-width="3.5" stroke-linecap="round">
+          <line x1="22" y1="4" x2="22" y2="8"/><line x1="4" y1="22" x2="8" y2="22"/>
+          <line x1="9.3" y1="9.3" x2="12" y2="12"/><line x1="34.7" y1="9.3" x2="32" y2="12"/>
+        </g>
+        <path d="M22 54h28a10 10 0 0 0 0-20 14 14 0 0 0-26.5 3.5A8.5 8.5 0 0 0 22 54z" fill="#d9e2ec"/>
+      </symbol>
+      <symbol id="wx-fog" viewBox="0 0 64 64">
+        <path d="M18 38h30a10 10 0 0 0 0-20 14 14 0 0 0-26.5 3.5A8.5 8.5 0 0 0 18 38z" fill="#b8c4d0"/>
+        <g stroke="#b8c4d0" stroke-width="4" stroke-linecap="round">
+          <line x1="10" y1="46" x2="54" y2="46"/><line x1="16" y1="54" x2="48" y2="54"/>
+        </g>
+      </symbol>
+      <symbol id="wx-drizzle" viewBox="0 0 64 64">
+        <path d="M18 38h30a10 10 0 0 0 0-20 14 14 0 0 0-26.5 3.5A8.5 8.5 0 0 0 18 38z" fill="#d9e2ec"/>
+        <g fill="#6cc4ff"><circle cx="22" cy="48" r="2.5"/><circle cx="32" cy="54" r="2.5"/><circle cx="42" cy="48" r="2.5"/></g>
+      </symbol>
+      <symbol id="wx-rain" viewBox="0 0 64 64">
+        <path d="M18 36h30a10 10 0 0 0 0-20 14 14 0 0 0-26.5 3.5A8.5 8.5 0 0 0 18 36z" fill="#c4cfdb"/>
+        <g stroke="#4fb3ff" stroke-width="4" stroke-linecap="round">
+          <line x1="22" y1="43" x2="18" y2="55"/><line x1="33" y1="43" x2="29" y2="55"/><line x1="44" y1="43" x2="40" y2="55"/>
+        </g>
+      </symbol>
+      <symbol id="wx-snow" viewBox="0 0 64 64">
+        <path d="M18 36h30a10 10 0 0 0 0-20 14 14 0 0 0-26.5 3.5A8.5 8.5 0 0 0 18 36z" fill="#d9e2ec"/>
+        <g fill="#ffffff"><circle cx="22" cy="46" r="3"/><circle cx="34" cy="52" r="3"/><circle cx="44" cy="45" r="3"/></g>
+      </symbol>
+      <symbol id="wx-storm" viewBox="0 0 64 64">
+        <path d="M18 36h30a10 10 0 0 0 0-20 14 14 0 0 0-26.5 3.5A8.5 8.5 0 0 0 18 36z" fill="#9aa8b6"/>
+        <path d="M34 38l-10 13h8l-4 11 13-16h-8l4-8z" fill="#ffcc33"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="top">
+    <h1 id="building-name" class="building-name">לוח מודעות</h1>
+    <div class="datetime">
+      <div id="clock" class="clock">--:--</div>
+      <div class="dates">
+        <div id="date-greg" class="date-greg"></div>
+        <div id="date-heb" class="date-heb"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="messages-panel" aria-labelledby="messages-title">
+      <h2 id="messages-title" class="panel-title">הודעות הוועד</h2>
+      <div id="messages-viewport" class="messages-viewport">
+        <ul id="messages-list" class="messages-list"></ul>
+      </div>
+      <p id="messages-note" class="messages-note" hidden></p>
+    </section>
+
+    <aside class="weather-panel" aria-labelledby="weather-city">
+      <h2 id="weather-city" class="panel-title">מזג האוויר</h2>
+      <div id="weather-body" class="weather-body">
+        <div class="weather-now">
+          <svg id="weather-icon" class="weather-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#wx-partly"></use></svg>
+          <div id="weather-temp" class="weather-temp">--°</div>
+        </div>
+        <div id="weather-desc" class="weather-desc">טוען…</div>
+        <dl class="weather-stats">
+          <div><dt>מקסימום</dt><dd id="weather-max">--°</dd></div>
+          <div><dt>מינימום</dt><dd id="weather-min">--°</dd></div>
+          <div><dt>סיכוי לגשם</dt><dd id="weather-rain">--%</dd></div>
+          <div><dt>רוח</dt><dd id="weather-wind">-- קמ״ש</dd></div>
+        </dl>
+        <p id="weather-updated" class="updated"></p>
+      </div>
+    </aside>
+  </main>
+
+  <footer id="ticker" class="ticker" hidden>
+    <div class="ticker-label">ynet</div>
+    <div class="ticker-window">
+      <div id="ticker-track" class="ticker-track"></div>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

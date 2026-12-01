@@ -1,0 +1,352 @@
+/* ===== Lobby notice board – high contrast, readable from a distance ===== */
+
+:root {
+  --bg: #0b1320;
+  --panel: #142033;
+  --panel-2: #1b2a42;
+  --text: #ffffff;
+  --muted: #b9c6d8;
+  --accent: #4fb3ff;
+  --important: #ffcc33;
+  --important-bg: #3a2f0c;
+  --ticker-bg: #000000;
+  --ynet: #e2001a;
+  --radius: 0.6rem;
+  --gap: clamp(10px, 1.2vw, 28px);
+  /* Base size scales with the screen: ~30px on a 1920x1080 TV */
+  font-size: clamp(16px, min(1.6vw, 2.8vh), 64px);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: "Heebo", "Assistant", "Arial Hebrew", "Segoe UI", Arial, sans-serif;
+  line-height: 1.35;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  cursor: none; /* no mouse pointer on the lobby screen */
+}
+
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+
+/* ---------- Header ---------- */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: 0.5rem var(--gap);
+  background: linear-gradient(to left, #183052, #0f1d33);
+  border-bottom: 4px solid var(--accent);
+}
+
+.building-name {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.datetime {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-shrink: 0;
+}
+
+.clock {
+  font-size: 3rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  direction: ltr;
+}
+
+.dates { text-align: start; }
+.date-greg { font-size: 1.1rem; font-weight: 700; }
+.date-heb { font-size: 1.1rem; color: var(--important); font-weight: 500; }
+
+/* ---------- Main layout ---------- */
+.layout {
+  display: grid;
+  /* first column = messages (on the right in RTL), second = weather */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 27%);
+  gap: var(--gap);
+  padding: var(--gap);
+  min-height: 0;
+}
+
+.panel-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 0.5rem;
+}
+
+/* ---------- Messages ---------- */
+.messages-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.messages-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  /* soft fade at the bottom edge when the list is scrolling */
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 1.5rem), transparent 100%);
+          mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 1.5rem), transparent 100%);
+}
+
+.messages-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding-bottom: 1.5rem;
+  will-change: transform;
+  transition: opacity 0.8s ease;
+}
+.messages-list.fading { opacity: 0; }
+
+.message {
+  background: var(--panel);
+  border-inline-start: 0.5rem solid var(--accent);
+  border-radius: var(--radius);
+  padding: 0.8rem 1.1rem;
+  min-width: 0;
+}
+
+.message.important {
+  background: var(--important-bg);
+  border-inline-start-color: var(--important);
+  box-shadow: 0 0 0 2px var(--important) inset;
+}
+
+.message-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  margin-bottom: 0.3rem;
+}
+
+.message-title {
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.message-badge {
+  background: var(--important);
+  color: #000;
+  font-weight: 800;
+  font-size: 0.85rem;
+  padding: 0.05rem 0.6rem;
+  border-radius: 999px;
+}
+
+.message-date {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-inline-start: auto;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.message-body {
+  font-size: 1.15rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.messages-note {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: var(--panel-2);
+  border-radius: var(--radius);
+  padding: 0.4rem 0.8rem;
+}
+
+/* ---------- Weather ---------- */
+.weather-panel {
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.weather-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0.6rem;
+}
+
+.weather-now {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.weather-icon { width: 5rem; height: 5rem; flex-shrink: 0; }
+
+.weather-temp {
+  font-size: 4.2rem;
+  font-weight: 800;
+  line-height: 1;
+  direction: ltr;
+}
+
+.weather-desc {
+  text-align: center;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.weather-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.weather-stats > div {
+  background: var(--panel-2);
+  border-radius: var(--radius);
+  padding: 0.4rem 0.6rem;
+  text-align: center;
+  min-width: 0;
+}
+
+.weather-stats dt { font-size: 0.85rem; color: var(--muted); }
+.weather-stats dd { font-size: 1.4rem; font-weight: 800; }
+
+.updated {
+  margin-top: auto;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- News ticker ---------- */
+.ticker {
+  display: flex;
+  align-items: stretch;
+  background: var(--ticker-bg);
+  border-top: 3px solid var(--ynet);
+  font-size: 1.25rem;
+  min-width: 0;
+}
+.ticker[hidden] { display: none; }
+
+.ticker-label {
+  background: var(--ynet);
+  color: #fff;
+  font-weight: 800;
+  padding: 0.35rem 1rem;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  direction: ltr;
+}
+
+.ticker-window {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  will-change: transform;
+  /* Hebrew is read right-to-left, so the headlines move to the right */
+  animation: ticker-move var(--ticker-duration, 120s) linear infinite;
+}
+
+.ticker-item { padding: 0.35rem 0; font-weight: 500; }
+.ticker-item::after {
+  content: "◆";
+  color: var(--ynet);
+  margin: 0 1.2rem;
+  font-size: 0.7em;
+  vertical-align: middle;
+}
+
+@keyframes ticker-move {
+  from { transform: translateX(0); }
+  to   { transform: translateX(50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { animation-duration: calc(var(--ticker-duration, 120s) * 2); }
+}
+
+/* ---------- Phones and narrow screens ---------- */
+@media (max-width: 800px), (orientation: portrait) and (max-width: 1000px) {
+  :root { font-size: 16px; }
+
+  body {
+    display: block;
+    height: auto;
+    overflow: auto;
+    cursor: auto;
+  }
+
+  .top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .building-name { font-size: 1.5rem; text-align: center; }
+  .datetime { justify-content: center; }
+  .clock { font-size: 2.4rem; }
+
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* on a phone the weather comes first, then the messages */
+  .weather-panel { order: -1; }
+  .weather-icon { width: 4rem; height: 4rem; }
+  .weather-temp { font-size: 3.2rem; }
+
+  .messages-viewport {
+    overflow: visible;
+    -webkit-mask-image: none;
+            mask-image: none;
+  }
+  .messages-list { transform: none !important; padding-bottom: 0; }
+  .message-title { font-size: 1.25rem; }
+  .message-body { font-size: 1.05rem; }
+
+  .ticker {
+    position: sticky;
+    bottom: 0;
+    font-size: 1rem;
+  }
+}
