@@ -256,7 +256,8 @@
     weather: Object.assign({ city: "רחובות", latitude: 31.8928, longitude: 34.8113 }, cfg.weather || {}),
     newsRssUrl: cfg.newsRssUrl || "https://www.ynet.co.il/Integration/StoryRss2.xml",
     newsCount: Math.max(1, Number(cfg.newsCount) || 8),
-    refreshMinutes: Math.max(1, Number(cfg.refreshMinutes) || 10)
+    refreshMinutes: Math.max(1, Number(cfg.refreshMinutes) || 10),
+    reloadPageMinutes: Math.max(0, Number(cfg.reloadPageMinutes) || 0)
   };
   const REFRESH_MS = settings.refreshMinutes * 60 * 1000;
   const HOURLY_SLOTS = 8; // 8 slots x 3 hours = the next 24 hours
@@ -316,14 +317,16 @@
     maybeDailyReload(now);
   }
 
-  /* ---------- Daily full reload (only if the site is reachable, never a blank screen) ---------- */
+  /* ---------- Full page reload: daily, or every reloadPageMinutes (only if the site is reachable, never a blank screen) ---------- */
   const loadedAt = new Date();
   let reloadPending = false;
   function maybeDailyReload(now) {
     if (reloadPending) return;
     const newDay = now.toDateString() !== loadedAt.toDateString() && now.getHours() >= 3;
     const tooOld = now - loadedAt > 26 * 3600 * 1000;
-    if (!newDay && !tooOld) return;
+    const everyN = settings.reloadPageMinutes > 0 &&
+      now - loadedAt >= Math.max(1, settings.reloadPageMinutes) * 60 * 1000;
+    if (!newDay && !tooOld && !everyN) return;
     reloadPending = true;
     fetchWithTimeout(location.href.split("#")[0], 15000)
       .then(function () { location.reload(); })

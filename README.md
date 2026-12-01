@@ -100,6 +100,7 @@ While the link is empty, the screen shows 3 example messages and a small note ex
 | `newsRssUrl` | The address of the ynet news feed |
 | `newsCount` | How many news headlines to show (default: 8) |
 | `refreshMinutes` | How often, in minutes, to refresh the data (default: 10) |
+| `reloadPageMinutes` | Reload the whole page every this many minutes (for example `60`). `0` = only once a day, after 03:00 (default) |
 
 ---
 

@@ -27,5 +27,9 @@ const CONFIG = {
   newsCount: 8,
 
   // כל כמה דקות לרענן את ההודעות, מזג האוויר והחדשות
-  refreshMinutes: 10
+  refreshMinutes: 10,
+
+  // כל כמה דקות לטעון מחדש את כל הדף (למשל 60).
+  // 0 = רק פעם ביום, אחרי 03:00 בלילה.
+  reloadPageMinutes: 0
 };
