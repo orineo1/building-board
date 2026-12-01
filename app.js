@@ -414,11 +414,10 @@
    * When the messages are taller than the screen, a copy of them is added
    * right after the originals and the list moves up continuously. When the
    * first copy reaches the top, the offset wraps around, so it loops forever
-   * with no jump. */
+   * with no jump and no pauses. */
   const scroller = (function () {
     const SPEED = 28;        // px per second (at 1080p; scaled with font size)
-    const PAUSE_TOP = 6000;  // ms to wait before the first scroll after the messages change
-    let offset = 0, startAt = 0, last = 0;
+    let offset = 0, last = 0;
     const wide = window.matchMedia("(min-width: 801px)");
 
     function list() { return $("messages-list"); }
@@ -448,8 +447,13 @@
     }
     function reset() {
       removeClones();
-      offset = 0; startAt = performance.now() + PAUSE_TOP;
+      offset = 0;
       apply();
+    }
+    /** px to add to one set's loop height to compare it with the un-cloned list height */
+    function loopToListDiff() {
+      const cs = getComputedStyle(list());
+      return (parseFloat(cs.paddingBottom) || 0) - (parseFloat(cs.rowGap) || 0);
     }
     function frame(now) {
       const dt = last ? Math.min(now - last, 100) : 0;
@@ -461,9 +465,9 @@
         if (list().scrollHeight > vpHeight + 1) addClones(); // doesn't fit: start looping
       } else {
         const loop = loopHeight();
-        if (loop <= vpHeight) {
+        if (loop + loopToListDiff() <= vpHeight + 1) {
           reset(); // fits again (e.g. a message was removed)
-        } else if (now >= startAt) {
+        } else {
           const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 30;
           offset += (SPEED * rem / 30) * dt / 1000;
           if (offset >= loop) offset -= loop; // seamless wrap
