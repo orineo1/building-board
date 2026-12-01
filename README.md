@@ -1,170 +1,171 @@
-# לוח המודעות של הבניין 📋
+# Building Notice Board 📋
 
-דף אינטרנט שמוצג על מסך הטלוויזיה (או הטאבלט) בלובי. הוא מציג:
+A web page shown on the TV (or tablet) in the building lobby. It shows:
 
-1. **הודעות ועד הבית**: נערכות בגיליון Google Sheets רגיל, בלי צורך בחשבון GitHub.
-2. **מזג האוויר היום ברחובות**: טמפרטורה, תיאור, מקסימום ומינימום וסיכוי לגשם.
-3. **מבזקי חדשות מ-ynet**: בפס נע בתחתית המסך.
-4. **שעון ותאריך**: לועזי ועברי.
+1. **Messages from the building committee**: edited in an ordinary Google Sheet, no GitHub account needed.
+2. **Today's weather in Rehovot**: temperature, description, high and low, and chance of rain.
+3. **News headlines from ynet**: in a scrolling ticker along the bottom of the screen.
+4. **A clock and today's date**: both Gregorian and Hebrew.
 
-המסך מתעדכן לבד כל 10 דקות, וטוען את עצמו מחדש פעם ביום. אם אחד המקורות לא זמין לרגע, ממשיכים להופיע הנתונים האחרונים שהתקבלו, כך שהמסך אף פעם לא יהיה ריק.
+The page itself is in Hebrew and reads right to left.
 
-> **ההגדרה הראשונית נעשית פעם אחת בלבד** (סעיפים 1–3). אחריה, כל העבודה השוטפת נעשית רק בגיליון (סעיף 4).
+The screen updates itself every 10 minutes and reloads itself once a day. If one of the sources is briefly unavailable, the last data received stays on screen, so the screen is never blank.
 
----
-
-## 1. הפעלת האתר (GitHub Pages)
-
-את זה עושה פעם אחת מי שמנהל את המאגר (repository) ב-GitHub.
-
-1. נכנסים לדף המאגר באתר GitHub.
-2. לוחצים על **Settings** (הגדרות) בתפריט העליון של המאגר.
-3. בתפריט שבצד בוחרים **Pages**.
-4. תחת **Build and deployment** › **Source** בוחרים **Deploy from a branch**.
-5. תחת **Branch** בוחרים **main** ובתיקייה **/ (root)**, ולוחצים **Save**.
-6. מחכים דקה או שתיים ומרעננים את הדף. בראש דף ה-Pages תופיע ההודעה **"Your site is live at …"** עם כתובת האתר, למשל:
-   `https://שם-המשתמש.github.io/building-board/`
-
-   זו הכתובת שפותחים במסך בלובי. כדאי לשמור אותה.
+> **The initial setup is done only once** (sections 1–3). After that, all day-to-day work happens in the sheet only (section 4).
 
 ---
 
-## 2. יצירת גיליון ההודעות ב-Google Sheets
+## 1. Turning on the website (GitHub Pages)
 
-1. נכנסים ל-[Google Sheets](https://sheets.google.com) ויוצרים גיליון חדש (ריק). אפשר לקרוא לו למשל "הודעות ועד הבית".
-2. בשורה הראשונה כותבים בדיוק את הכותרות האלה, כל אחת בתא נפרד, מ-A עד E:
+This is done once, by whoever manages the repository on GitHub.
+
+1. Open the repository page on GitHub.
+2. Click **Settings** in the repository's top menu.
+3. In the side menu, choose **Pages**.
+4. Under **Build and deployment** › **Source**, choose **Deploy from a branch**.
+5. Under **Branch**, choose **main** and the folder **/ (root)**, then click **Save**.
+6. Wait a minute or two and refresh the page. At the top of the Pages page you will see **"Your site is live at …"** with the site address, for example:
+   `https://your-username.github.io/building-board/`
+
+   This is the address you open on the lobby screen. Keep it somewhere handy.
+
+---
+
+## 2. Creating the messages sheet in Google Sheets
+
+1. Go to [Google Sheets](https://sheets.google.com) and create a new, blank spreadsheet. You can name it, for example, "Committee messages".
+2. In the first row, type exactly these headers, one per cell, from A to E. They must stay in Hebrew:
 
    | A | B | C | D | E |
    |---|---|---|---|---|
    | תאריך | כותרת | הודעה | חשוב | עד תאריך |
 
-   ⚠️ חשוב שהכותרות ייכתבו **בדיוק** כך, כי לפיהן המסך יודע מה כל עמודה.
+   ⚠️ The headers must be written **exactly** like this, because the screen uses them to know what each column is.
 
-3. כל הודעה היא שורה אחת. דוגמה לשורה מלאה:
+3. Each message is one row. A filled example row:
 
    | תאריך | כותרת | הודעה | חשוב | עד תאריך |
    |---|---|---|---|---|
    | 01/12/2026 | הפסקת מים | ביום חמישי בין 9:00 ל-13:00 לא יהיו מים בבניין, עקב תיקון צנרת. | כן | 03/12/2026 |
 
-   מה כל עמודה אומרת:
-   - **תאריך**: תאריך ההודעה, בצורה יום/חודש/שנה (למשל `01/12/2026`). ההודעות החדשות מופיעות למעלה.
-   - **כותרת**: כותרת קצרה, שמופיעה באותיות גדולות.
-   - **הודעה**: הטקסט המלא. מותר לכתוב בו פסיקים, מירכאות וגם כמה שורות (במחשב: ‎Ctrl+Enter‎ בתוך התא יורד שורה).
-   - **חשוב**: כותבים `כן` כדי שההודעה תודגש בצהוב ותופיע ראשונה. אחרת משאירים ריק.
-   - **עד תאריך**: לא חובה. אם ממלאים תאריך, ההודעה תוצג עד סוף אותו יום ותיעלם לבד אחריו.
+   What each column means:
+   - **תאריך** (date): the date of the message, as day/month/year (for example `01/12/2026`). Newer messages appear higher up.
+   - **כותרת** (title): a short title, shown in large letters.
+   - **הודעה** (message): the full text. Commas, quotation marks and several lines are all fine (on a computer, press Ctrl+Enter inside the cell to start a new line).
+   - **חשוב** (important): write `כן` ("yes") to highlight the message in yellow and show it first. Otherwise leave it empty.
+   - **עד תאריך** (until date): optional. If you fill in a date, the message is shown until the end of that day and then disappears by itself.
 
-4. **הגדרת אזור (חשוב לתאריכים):** בתפריט **קובץ › הגדרות** (File › Settings) בוחרים **אזור: ישראל** (Locale: Israel) ושומרים. כך התאריכים נשמרים בצורה יום/חודש/שנה ולא בסדר האמריקאי.
+4. **Set the region (important for dates):** in the menu **File › Settings**, set **Locale** to **Israel** and save. This keeps dates in day/month/year order rather than the American month/day order.
 
 ---
 
-## 3. פרסום הגיליון כ-CSV וחיבורו לאתר
+## 3. Publishing the sheet as CSV and connecting it to the site
 
-### א. קבלת הקישור מ-Google Sheets
+### a. Getting the link from Google Sheets
 
-1. בגיליון בוחרים בתפריט **קובץ › שיתוף › פרסום באינטרנט**
-   (File › Share › Publish to web).
-2. בחלון שנפתח:
-   - ברשימה הראשונה בוחרים את הגיליון (הלשונית) שבו נמצאות ההודעות, למשל **גיליון1**.
-   - ברשימה השנייה בוחרים **ערכים מופרדים באמצעות פסיקים (‎.csv)**.
-3. לוחצים **פרסום** ומאשרים.
-4. מעתיקים את הקישור שמופיע. הוא נראה בערך כך:
+1. In the sheet, choose **File › Share › Publish to web**.
+2. In the window that opens:
+   - In the first list, choose the sheet (tab) that holds the messages, for example **Sheet1**.
+   - In the second list, choose **Comma-separated values (.csv)**.
+3. Click **Publish** and confirm.
+4. Copy the link that appears. It looks roughly like this:
    `https://docs.google.com/spreadsheets/d/e/2PACX-…/pub?gid=0&single=true&output=csv`
 
-> 💡 הפרסום מאפשר לכל מי שיש לו את הקישור **לקרוא** את ההודעות (כמו שלט בלובי), אבל **לא לערוך** אותן. אל תכתבו בגיליון מידע פרטי (מספרי טלפון, סכומי חובות של דיירים וכדומה).
+> 💡 Publishing lets anyone who has the link **read** the messages (like a notice in the lobby), but **not edit** them. Don't put private information in the sheet (phone numbers, residents' outstanding payments and so on).
 
-### ב. הדבקת הקישור בקובץ config.js (דרך אתר GitHub)
+### b. Pasting the link into config.js (on the GitHub website)
 
-1. בדף המאגר ב-GitHub לוחצים על הקובץ **config.js**.
-2. לוחצים על סמל העיפרון ✏️ (**Edit this file**) בצד ימין למעלה של הקובץ.
-3. מוצאים את השורה:
+1. On the repository page on GitHub, click the file **config.js**.
+2. Click the pencil icon ✏️ (**Edit this file**) at the top of the file.
+3. Find this line:
    ```js
    messagesCsvUrl: "",
    ```
-   ומדביקים את הקישור **בין שתי המירכאות**, כך:
+   and paste the link **between the two quotation marks**, like this:
    ```js
    messagesCsvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-…/output=csv",
    ```
-   ⚠️ לא למחוק את המירכאות או את הפסיק שבסוף השורה.
-4. אפשר גם לשנות באותו קובץ את **buildingName**, שם הבניין שמופיע בראש המסך.
-5. לוחצים **Commit changes…** ואז שוב **Commit changes** לאישור.
-6. אחרי דקה או שתיים האתר מתעדכן. המסך בלובי יקבל את השינוי לבד בטעינה היומית, או מיד אם מרעננים אותו.
+   ⚠️ Don't delete the quotation marks or the comma at the end of the line.
+4. In the same file you can also change **buildingName**, the building name shown at the top of the screen.
+5. Click **Commit changes…** and then **Commit changes** again to confirm.
+6. After a minute or two the site updates. The lobby screen picks up the change by itself at its daily reload, or right away if you refresh it.
 
-כל עוד הקישור ריק, המסך מציג 3 הודעות לדוגמה והערה קטנה שמסבירה איך לחבר את הגיליון.
+While the link is empty, the screen shows 3 example messages and a small note explaining how to connect the sheet.
 
-**שאר ההגדרות בקובץ config.js** (בדרך כלל אין צורך לשנות):
+**Other settings in config.js** (usually there is no need to change them):
 
-| הגדרה | מה היא עושה |
+| Setting | What it does |
 |---|---|
-| `weather` | העיר והמיקום (קו רוחב/אורך) לתחזית |
-| `newsRssUrl` | כתובת מבזקי החדשות של ynet |
-| `newsCount` | כמה כותרות חדשות להציג (ברירת מחדל: 8) |
-| `refreshMinutes` | כל כמה דקות לרענן את הנתונים (ברירת מחדל: 10) |
+| `weather` | The city and its location (latitude/longitude) for the forecast |
+| `newsRssUrl` | The address of the ynet news feed |
+| `newsCount` | How many news headlines to show (default: 8) |
+| `refreshMinutes` | How often, in minutes, to refresh the data (default: 10) |
 
 ---
 
-## 4. הוספה, עריכה או מחיקה של הודעה
+## 4. Adding, editing or removing a message
 
-**לא צריך להיכנס ל-GitHub בכלל.** עובדים רק בגיליון:
+**There is no need to go to GitHub at all.** Work in the sheet only:
 
-- **הודעה חדשה**: מוסיפים שורה חדשה בגיליון (בכל מקום, הסדר במסך נקבע לפי "חשוב" ולפי התאריך).
-- **עריכה**: משנים את הטקסט בתא.
-- **מחיקה**: מוחקים את השורה, או ממלאים **עד תאריך** כדי שתיעלם לבד.
-- **הדגשה**: כותבים `כן` בעמודה **חשוב**.
+- **New message**: add a new row anywhere in the sheet. The order on screen is set by "חשוב" (important) and by date.
+- **Edit**: change the text in the cell.
+- **Remove**: delete the row, or fill in **עד תאריך** (until date) so it disappears by itself.
+- **Highlight**: write `כן` in the **חשוב** (important) column.
 
-Google שומר את השינויים אוטומטית. **המסך בלובי יתעדכן תוך כ-10 דקות** (לפעמים קצת יותר, כי Google מעדכן את הגרסה המפורסמת כל כמה דקות).
+Google saves changes automatically. **The lobby screen updates within about 10 minutes** (sometimes a little longer, because Google refreshes the published version every few minutes).
 
-אם יש יותר הודעות ממה שנכנס במסך, הן גוללות לאט למטה, ואחר כך חוזרות להתחלה.
-
----
-
-## 5. למי לתת הרשאת עריכה לגיליון
-
-- לוחצים על **שיתוף** (Share) בפינה העליונה של הגיליון.
-- מוסיפים **רק את חברי הוועד** לפי כתובת המייל שלהם, עם הרשאת **עורך** (Editor).
-- **אין** לבחור "כל מי שיש לו את הקישור יכול לערוך". מי שיכול לערוך את הגיליון יכול לשנות את מה שמופיע על המסך בלובי.
-- לדיירים אין צורך בגישה לגיליון: הם רואים את ההודעות על המסך.
+If there are more messages than fit on the screen, they scroll slowly down and then return to the top.
 
 ---
 
-## 6. הצגת הדף במסך מלא בטלוויזיה או בטאבלט בלובי
+## 5. Who gets edit access to the sheet
 
-**במחשב שמחובר לטלוויזיה (Chrome או Edge):**
-1. פותחים את כתובת האתר (מסעיף 1).
-2. לוחצים **F11** למסך מלא. לחיצה נוספת על F11 יוצאת ממסך מלא.
+- Click **Share** in the top corner of the sheet.
+- Add **only committee members**, by their email address, with **Editor** access.
+- Do **not** choose "Anyone with the link can edit". Anyone who can edit the sheet can change what appears on the lobby screen.
+- Residents don't need access to the sheet: they see the messages on the screen.
 
-**מצב קיוסק (נפתח לבד במסך מלא, מומלץ למחשב קבוע בלובי):**
-יוצרים קיצור דרך לדפדפן Chrome ומוסיפים בסוף שדה "יעד" (Target):
+---
+
+## 6. Showing the page full screen on the lobby TV or tablet
+
+**On a computer connected to the TV (Chrome or Edge):**
+1. Open the site address (from section 1).
+2. Press **F11** for full screen. Press F11 again to leave full screen.
+
+**Kiosk mode (opens full screen by itself; recommended for a dedicated lobby computer):**
+Create a shortcut to Chrome and add this to the end of its **Target** field:
 ```
---kiosk https://שם-המשתמש.github.io/building-board/
+--kiosk https://your-username.github.io/building-board/
 ```
-אפשר לשים את קיצור הדרך בתיקיית "הפעלה" (Startup) של Windows, כדי שהלוח ייפתח לבד כשהמחשב נדלק. ליציאה ממצב קיוסק: ‎Alt+F4‎.
+You can put the shortcut in the Windows **Startup** folder so the board opens by itself when the computer turns on. To leave kiosk mode, press Alt+F4.
 
-**בטאבלט (אנדרואיד / אייפד):**
-1. פותחים את הכתובת בדפדפן.
-2. בתפריט הדפדפן בוחרים **הוספה למסך הבית**, ופותחים את הלוח מהסמל שנוצר (כך הוא נפתח כמעט במסך מלא).
-3. כדאי לכבות בהגדרות את **נעילת המסך האוטומטית** ולהשאיר את הטאבלט מחובר לחשמל.
-   - באייפד אפשר גם להשתמש ב**גישה מודרכת** (Guided Access) כדי לנעול את המסך על הלוח.
+**On a tablet (Android / iPad):**
+1. Open the address in the browser.
+2. In the browser menu, choose **Add to Home Screen**, and open the board from the icon it creates (it then opens almost full screen).
+3. In the settings, turn off **automatic screen lock** and keep the tablet plugged in.
+   - On an iPad you can also use **Guided Access** to lock the screen to the board.
 
-**בטלוויזיה חכמה:** פותחים את הכתובת בדפדפן של הטלוויזיה ובוחרים מסך מלא בתפריט שלו.
-
----
-
-## שאלות נפוצות
-
-**ההודעות לא מתעדכנות.**
-בדקו שהגיליון עדיין מפורסם (קובץ › שיתוף › פרסום באינטרנט), שהקישור ב-config.js מסתיים ב-`output=csv`, ושהכותרות בשורה הראשונה כתובות בדיוק כמו בסעיף 2. זכרו שהעדכון לוקח עד כ-10 דקות.
-
-**תאריך "עד תאריך" לא עובד.**
-ודאו שהתאריך כתוב בצורה יום/חודש/שנה (`15/12/2026`) ושהאזור בגיליון מוגדר לישראל (סעיף 2, שלב 4).
-
-**פס החדשות נעלם.**
-החדשות מגיעות דרך שירות חינמי חיצוני. אם הוא לא זמין, הפס מוסתר עד שהשירות חוזר. שאר המסך ממשיך לעבוד כרגיל.
+**On a smart TV:** open the address in the TV's browser and choose full screen in its menu.
 
 ---
 
-### לטכנאים
+## Frequently asked questions
 
-- אתר סטטי (HTML, CSS, JS) בלי שלב בנייה ובלי שרת. כל ההגדרות נמצאות ב-`config.js`.
-- מזג אוויר: [Open-Meteo](https://open-meteo.com) (חינמי, ללא מפתח). חדשות: RSS של ynet דרך `api.rss2json.com`, ואם הוא נכשל, דרך `api.allorigins.win`.
-- הנתונים האחרונים נשמרים ב-localStorage, כך שגם אחרי טעינה מחדש בלי רשת המסך לא יהיה ריק.
-- בדיקות למפענח ה-CSV: `node tests/csv.test.js`
+**The messages don't update.**
+Check that the sheet is still published (File › Share › Publish to web), that the link in config.js ends with `output=csv`, and that the headers in the first row are written exactly as in section 2. Remember that updates take up to about 10 minutes.
+
+**The "עד תאריך" (until date) column doesn't work.**
+Make sure the date is written as day/month/year (`15/12/2026`) and that the sheet's locale is set to Israel (section 2, step 4).
+
+**The news ticker disappeared.**
+The news comes through a free outside service. If it's unavailable, the ticker is hidden until the service is back. The rest of the screen keeps working as usual.
+
+---
+
+### For technical people
+
+- A static site (HTML, CSS, JS) with no build step and no server. All settings are in `config.js`.
+- Weather: [Open-Meteo](https://open-meteo.com) (free, no API key). News: the ynet RSS feed through `api.rss2json.com`, falling back to `api.allorigins.win` if that fails.
+- The last good data is saved in localStorage, so even after a reload with no network the screen is never blank.
+- Tests for the CSV parser: `node tests/csv.test.js`
