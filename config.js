@@ -13,7 +13,7 @@ const CONFIG = {
   // הקישור לגיליון ההודעות (Google Sheets) בפורמט CSV.
   // מקבלים אותו ב: קובץ > שיתוף > פרסום באינטרנט > CSV
   // כל עוד הקישור ריק, יוצגו הודעות לדוגמה.
-  messagesCsvUrl: "",
+  messagesCsvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQtnEEJqwseucAhM87UrxKru4F_ONHrCiOZAuQDcHT1UHDJsUMpFQ9LwfNXCBuX9Po0EnuxaE3OjMpR/pub?gid=1482648048&single=true&output=csv",
 
   // מזג האוויר – העיר והמיקום שלה
   weather: {
