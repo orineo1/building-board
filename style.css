@@ -10,11 +10,113 @@
   --important: #ffcc33;
   --important-bg: #3a2f0c;
   --ticker-bg: #000000;
+  --ticker-text: #ffffff;
   --ynet: #e2001a;
+  --header-bg: linear-gradient(to left, #183052, #0f1d33);
+  --header-text: #ffffff;
+  --header-line: var(--accent);
+  --date-heb: var(--important);
+  --badge-text: #000000;
+  --card-border: transparent;
+  --card-shadow: none;
+  --important-ring: var(--important);
+  /* weather icon colors */
+  --wx-cloud: #d9e2ec;
+  --wx-cloud-dark: #9aa8b6;
+  --wx-sun: #ffcc33;
+  --wx-moon: #f4e7a1;
+  --wx-rain: #4fb3ff;
+  --wx-snow: #ffffff;
   --radius: 0.6rem;
   --gap: clamp(10px, 1.2vw, 28px);
   /* Base size scales with the screen: ~30px on a 1920x1080 TV */
   font-size: clamp(16px, min(1.6vw, 2.8vh), 64px);
+}
+
+/* ---------- Themes (choose with `theme` in config.js) ---------- */
+
+/* "light": bright and clean – white cards on a soft grey page */
+:root[data-theme="light"] {
+  --bg: #eef2f7;
+  --panel: #ffffff;
+  --panel-2: #f1f5fa;
+  --text: #14213d;
+  --muted: #5b6b82;
+  --accent: #1d6fd8;
+  --important: #f5b400;
+  --important-bg: #fff8e1;
+  --important-ring: #f5b400;
+  --ticker-bg: #14213d;
+  --ticker-text: #ffffff;
+  --header-bg: #ffffff;
+  --header-text: #14213d;
+  --header-line: #1d6fd8;
+  --date-heb: #1d6fd8;
+  --badge-text: #14213d;
+  --card-border: #dfe6ef;
+  --card-shadow: 0 2px 6px rgba(20, 33, 61, 0.06);
+  --wx-cloud: #9fb3c8;
+  --wx-cloud-dark: #6b7f95;
+  --wx-sun: #f5a800;
+  --wx-moon: #8a7fd1;
+  --wx-rain: #1d6fd8;
+  --wx-snow: #9fb3c8;
+}
+
+/* "fresh": white page, teal header bar */
+:root[data-theme="fresh"] {
+  --bg: #f3f8f7;
+  --panel: #ffffff;
+  --panel-2: #e8f3f1;
+  --text: #10302c;
+  --muted: #557570;
+  --accent: #0f8a7e;
+  --important: #ff8a3d;
+  --important-bg: #fff3ea;
+  --important-ring: #ff8a3d;
+  --ticker-bg: #ffffff;
+  --ticker-text: #10302c;
+  --header-bg: #0f8a7e;
+  --header-text: #ffffff;
+  --header-line: #0b6b62;
+  --date-heb: #d9fff9;
+  --badge-text: #ffffff;
+  --card-border: #d8e9e6;
+  --card-shadow: 0 2px 8px rgba(16, 48, 44, 0.07);
+  --wx-cloud: #a7bcc0;
+  --wx-cloud-dark: #71878b;
+  --wx-sun: #f5a800;
+  --wx-moon: #7d8fd8;
+  --wx-rain: #0f8a7e;
+  --wx-snow: #a7bcc0;
+}
+
+/* "warm": cream paper, terracotta accents */
+:root[data-theme="warm"] {
+  --bg: #f7f1e8;
+  --panel: #fffdf9;
+  --panel-2: #f4ebdf;
+  --text: #2d241c;
+  --muted: #7a6a5a;
+  --accent: #c25a2c;
+  --important: #d9a21b;
+  --important-bg: #fcf2d6;
+  --important-ring: #d9a21b;
+  --ticker-bg: #2d241c;
+  --ticker-text: #fffdf9;
+  --header-bg: #fffdf9;
+  --header-text: #2d241c;
+  --header-line: #c25a2c;
+  --date-heb: #c25a2c;
+  --badge-text: #2d241c;
+  --card-border: #eadfce;
+  --card-shadow: 0 2px 6px rgba(45, 36, 28, 0.06);
+  --wx-cloud: #b9aa98;
+  --wx-cloud-dark: #8a7a68;
+  --wx-sun: #e89a1c;
+  --wx-moon: #9b8ab8;
+  --wx-rain: #3d7fb8;
+  --wx-snow: #b9aa98;
 }
 
 * { box-sizing: border-box; }
@@ -46,8 +148,9 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   justify-content: space-between;
   gap: var(--gap);
   padding: 0.5rem var(--gap);
-  background: linear-gradient(to left, #183052, #0f1d33);
-  border-bottom: 4px solid var(--accent);
+  background: var(--header-bg);
+  color: var(--header-text);
+  border-bottom: 4px solid var(--header-line);
 }
 
 .building-name {
@@ -75,7 +178,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 
 .dates { text-align: start; }
 .date-greg { font-size: 1.1rem; font-weight: 700; }
-.date-heb { font-size: 1.1rem; color: var(--important); font-weight: 500; }
+.date-heb { font-size: 1.1rem; color: var(--date-heb); font-weight: 500; }
 
 /* ---------- Main layout ---------- */
 .layout {
@@ -129,6 +232,8 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 
 .message {
   background: var(--panel);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
   border-inline-start: 0.5rem solid var(--accent);
   border-radius: var(--radius);
   padding: 0.8rem 1.1rem;
@@ -138,7 +243,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 .message.important {
   background: var(--important-bg);
   border-inline-start-color: var(--important);
-  box-shadow: 0 0 0 2px var(--important) inset;
+  box-shadow: 0 0 0 2px var(--important-ring) inset, var(--card-shadow);
 }
 
 .message-head {
@@ -158,7 +263,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 
 .message-badge {
   background: var(--important);
-  color: #000;
+  color: var(--badge-text);
   font-weight: 800;
   font-size: 0.85rem;
   padding: 0.05rem 0.6rem;
@@ -191,6 +296,8 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 /* ---------- Weather ---------- */
 .weather-panel {
   background: var(--panel);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
   border-radius: var(--radius);
   padding: 0.8rem;
   display: flex;
@@ -297,6 +404,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   display: flex;
   align-items: stretch;
   background: var(--ticker-bg);
+  color: var(--ticker-text);
   border-top: 3px solid var(--ynet);
   font-size: 1.25rem;
   min-width: 0;

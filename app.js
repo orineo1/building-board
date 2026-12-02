@@ -251,6 +251,7 @@
 
   const cfg = (typeof CONFIG !== "undefined" && CONFIG) || {};
   const settings = {
+    theme: String(cfg.theme || "dark").trim().toLowerCase(),
     buildingName: cfg.buildingName || "לוח מודעות הבניין",
     messagesCsvUrl: String(cfg.messagesCsvUrl || "").trim(),
     weather: Object.assign({ city: "רחובות", latitude: 31.8928, longitude: 34.8113 }, cfg.weather || {}),
@@ -297,6 +298,7 @@
   }
 
   /* ---------- Header: name, clock, dates ---------- */
+  if (settings.theme && settings.theme !== "dark") document.documentElement.setAttribute("data-theme", settings.theme);
   document.title = settings.buildingName;
   $("building-name").textContent = settings.buildingName;
 
