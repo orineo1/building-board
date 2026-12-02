@@ -383,23 +383,38 @@
     note.hidden = !text;
   }
 
+  let messagesRetryTimer = null;
   function loadMessages() {
     if (!settings.messagesCsvUrl) {
       renderMessages(EXAMPLE_MESSAGES);
       showNote("אלו הודעות לדוגמה. כדי לחבר את גיליון ההודעות, הדביקו את קישור ה-CSV של הגיליון בשדה messagesCsvUrl בקובץ config.js (ההסבר המלא בקובץ README.md).");
       return Promise.resolve();
     }
-    return fetchWithTimeout(settings.messagesCsvUrl, 20000)
-      .then(function (res) { return res.text(); })
+    clearTimeout(messagesRetryTimer);
+    const getCsv = function (url) {
+      return fetchWithTimeout(url, 15000)
+        .then(function (res) { return res.text(); })
+        .then(function (text) {
+          if (/^\s*<(!doctype|html)/i.test(text)) throw new Error("Got HTML instead of CSV – check the link");
+          return text;
+        });
+    };
+    // 1) straight from Google; 2) if this network can't reach Google's file
+    // server, the same published CSV through a public proxy.
+    return getCsv(settings.messagesCsvUrl)
+      .catch(function (err) {
+        console.warn("Messages: direct fetch failed, trying the backup route:", err);
+        return getCsv("https://api.allorigins.win/raw?url=" + encodeURIComponent(settings.messagesCsvUrl));
+      })
       .then(function (text) {
-        if (/^\s*<(!doctype|html)/i.test(text)) throw new Error("Got HTML instead of CSV – check the link");
         currentMessagesCsv = text;
         cache.set("messagesCsv", text);
         renderMessagesFromCsv(text);
         showNote("");
       })
       .catch(function (err) {
-        console.warn("Messages fetch failed, keeping last good data:", err);
+        console.warn("Messages fetch failed, keeping last good data (retrying in 1 minute):", err);
+        messagesRetryTimer = setTimeout(loadMessages, 60 * 1000);
         if (currentMessagesCsv === null) {
           const cached = cache.get("messagesCsv");
           if (cached && typeof cached.data === "string") {
