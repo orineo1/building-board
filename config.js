@@ -8,7 +8,7 @@
  */
 const CONFIG = {
   // עיצוב המסך: "dark" (כהה), "light" (בהיר ונקי), "fresh" (טורקיז), "warm" (חם)
-  theme: "light",
+  theme: "warm",
 
   // שם הבניין – מוצג בראש המסך
   buildingName: "לוח מודעות - פלדי 1",
