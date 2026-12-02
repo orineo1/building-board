@@ -55,6 +55,8 @@ This is done once, by whoever manages the repository on GitHub.
    - **חשוב** (important): write `כן` ("yes") to highlight the message in yellow and show it first. Otherwise leave it empty.
    - **עד תאריך** (until date): optional. If you fill in a date, the message is shown until the end of that day and then disappears by itself.
 
+   **Shortcut:** download the ready-made example file [examples/messages-example.csv](examples/messages-example.csv) (14 example messages) and load it with **File › Import › Upload** › *Replace current sheet*, with conversion of text to numbers and dates turned off. Then edit or delete the examples.
+
 4. **Set the region (important for dates):** in the menu **File › Settings**, set **Locale** to **Israel** and save. This keeps dates in day/month/year order rather than the American month/day order.
 
 ---
