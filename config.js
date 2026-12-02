@@ -8,10 +8,10 @@
  */
 const CONFIG = {
   // עיצוב המסך: "dark" (כהה), "light" (בהיר ונקי), "fresh" (טורקיז), "warm" (חם)
-  theme: "dark",
+  theme: "light",
 
   // שם הבניין – מוצג בראש המסך
-  buildingName: "פלדי 1",
+  buildingName: "לוח מודעות - פלדי 1",
 
   // הקישור לגיליון ההודעות (Google Sheets) בפורמט CSV.
   // מקבלים אותו ב: קובץ > שיתוף > פרסום באינטרנט > CSV
