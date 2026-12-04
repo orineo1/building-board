@@ -6,7 +6,8 @@ A web page shown on the TV (or tablet) in the building lobby. It shows:
 2. **Today's weather in Rehovot**: temperature, description, high and low, and chance of rain.
 3. **City updates** from the municipality's Telegram channel ([t.me/rehovotinfo](https://t.me/rehovotinfo)): the latest posts, one at a time, in a box under the weather.
 4. **News headlines about Rehovot** (Google News; national headlines when there's no local news): in a scrolling ticker along the bottom of the screen.
-5. **A clock and today's date**: both Gregorian and Hebrew.
+5. **A QR code for reporting a fault** ("תקלה בבניין?"), at the top of the screen. Residents scan it with their phone to open a service call with the maintenance company.
+6. **A clock and today's date**: both Gregorian and Hebrew.
 
 The page itself is in Hebrew and reads right to left.
 
@@ -99,6 +100,8 @@ While the link is empty, the screen shows 3 example messages and a small note ex
 
 | Setting | What it does |
 |---|---|
+| `serviceQrUrl` | The link inside the QR code for fault reports. Leave it empty (`""`) to remove the QR box |
+| `serviceQrTitle`, `serviceQrText` | The two lines of text beside the QR code |
 | `weather` | The city and its location (latitude/longitude) for the forecast |
 | `newsRssUrl` | The address of the news feed (RSS). Default: Google News Israel |
 | `newsSourceName` | The text on the red label of the news ticker |
@@ -179,4 +182,5 @@ The news comes through a free outside service. If it's unavailable, the ticker i
 - A static site (HTML, CSS, JS) with no build step and no server. All settings are in `config.js`.
 - Weather: [Open-Meteo](https://open-meteo.com) (free, no API key). News: the Google News Israel RSS feed through `api.rss2json.com`, falling back to `api.allorigins.win` if that fails. City updates: the Telegram channel as RSS via RSSHub (`rsshub.app`) through `api.rss2json.com`, falling back to the public `t.me/s/<channel>` page through `api.allorigins.win`.
 - The last good data is saved in localStorage, so even after a reload with no network the screen is never blank.
+- The QR code is drawn in the browser by `vendor/qrcode.js` ([qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), MIT licence), so it needs no outside service.
 - Tests for the CSV parser: `node tests/csv.test.js`

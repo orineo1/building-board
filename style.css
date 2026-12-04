@@ -177,7 +177,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   align-items: center;
   justify-content: space-between;
   gap: var(--gap);
-  padding: 0.5rem var(--gap);
+  padding: 0.4rem var(--gap);
   background: var(--header-bg);
   color: var(--header-text);
   border-bottom: 4px solid var(--header-line);
@@ -190,6 +190,33 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Service-call QR (header) ---------- */
+.service-qr {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-inline: auto;            /* centred between the name and the clock */
+  padding: 0.3rem 0.3rem 0.3rem 0.8rem;
+  border-radius: var(--radius);
+  background: #fff;               /* fixed colours: readable on every theme's header */
+  color: #13222c;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.service-qr[hidden] { display: none; }
+.service-qr-code {
+  display: block;
+  width: 4.2rem;
+  height: 4.2rem;
+  background: #fff;               /* always black on white, for any theme */
+  border-radius: 0.3rem;
+}
+.service-qr-code svg { display: block; width: 100%; height: 100%; }
+.service-qr-text { display: flex; flex-direction: column; line-height: 1.15; }
+.service-qr-title { font-size: 1.25rem; font-weight: 800; color: #b3261e; }
+.service-qr-sub { font-size: 0.85rem; font-weight: 600; }
 
 .datetime {
   display: flex;

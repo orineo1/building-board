@@ -284,6 +284,9 @@
     newsFallbackSourceName: String(cfg.newsFallbackSourceName || cfg.newsSourceName || "חדשות"),
     newsCount: Math.max(1, Number(cfg.newsCount) || 8),
     refreshMinutes: Math.max(1, Number(cfg.refreshMinutes) || 10),
+    serviceQrUrl: String(cfg.serviceQrUrl || "").trim(),
+    serviceQrTitle: String(cfg.serviceQrTitle || "תקלה בבניין?"),
+    serviceQrText: String(cfg.serviceQrText || "סרקו לפתיחת קריאת שירות"),
     reloadPageMinutes: Math.max(0, Number(cfg.reloadPageMinutes) || 0)
   };
   const REFRESH_MS = settings.refreshMinutes * 60 * 1000;
@@ -949,7 +952,38 @@
       });
   }
 
+  /* ---------- Service-call QR code ----------
+   * Drawn here from the link in config.js (vendor/qrcode.js, MIT), as SVG
+   * squares: no outside service, so it shows even with no internet. */
+  function renderServiceQr() {
+    const url = settings.serviceQrUrl;
+    if (!url || typeof qrcode !== "function") return;
+    let qr;
+    try { qr = qrcode(0, "M"); qr.addData(url); qr.make(); }
+    catch (err) { console.warn("Service QR: could not build the code:", err); return; }
+    const n = qr.getModuleCount(), q = 2; // quiet zone, in modules
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + (n + 2 * q) + " " + (n + 2 * q));
+    svg.setAttribute("shape-rendering", "crispEdges");
+    let d = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      if (qr.isDark(r, c)) d += "M" + (c + q) + " " + (r + q) + "h1v1h-1z";
+    }
+    const path = document.createElementNS(NS, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("fill", "#000");
+    svg.appendChild(path);
+    $("service-qr-code").replaceChildren(svg);
+    $("service-qr-title").textContent = settings.serviceQrTitle;
+    $("service-qr-sub").textContent = settings.serviceQrText;
+    if (/^https?:\/\//i.test(url)) $("service-qr").href = url; // tappable on a phone
+    $("service-qr").hidden = false;
+  }
+
   /* ---------- Start ---------- */
+  renderServiceQr();
+
   function refreshAll() {
     loadMessages();
     loadWeather();

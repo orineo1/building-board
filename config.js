@@ -18,6 +18,11 @@ const CONFIG = {
   // כל עוד הקישור ריק, יוצגו הודעות לדוגמה.
   messagesCsvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQtnEEJqwseucAhM87UrxKru4F_ONHrCiOZAuQDcHT1UHDJsUMpFQ9LwfNXCBuX9Po0EnuxaE3OjMpR/pub?gid=1482648048&single=true&output=csv",
 
+  // קוד QR לפתיחת קריאת שירות (תקלה בבניין). ריק = בלי הקוד.
+  serviceQrUrl: "https://www.oxs.co.il/clientTenant/login",
+  serviceQrTitle: "תקלה בבניין?",
+  serviceQrText: "סרקו לפתיחת קריאת שירות",
+
   // מזג האוויר – העיר והמיקום שלה
   weather: {
     city: "רחובות",

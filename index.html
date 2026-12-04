@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Heebo:wght@400;500;700;800&display=swap">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
   <!-- Weather icons (used via <use href="#wx-...">) -->
@@ -70,6 +70,14 @@
 
   <header class="top">
     <h1 id="building-name" class="building-name">לוח מודעות</h1>
+    <!-- service-call QR code (link set in config.js) -->
+    <a id="service-qr" class="service-qr" hidden target="_blank" rel="noopener">
+      <span id="service-qr-code" class="service-qr-code" aria-hidden="true"></span>
+      <span class="service-qr-text">
+        <strong id="service-qr-title" class="service-qr-title"></strong>
+        <span id="service-qr-sub" class="service-qr-sub"></span>
+      </span>
+    </a>
     <div class="datetime">
       <div id="clock" class="clock">--:--</div>
       <div class="dates">
@@ -133,7 +141,8 @@
     </div>
   </footer>
 
-  <script src="config.js?v=16"></script>
-  <script src="app.js?v=16"></script>
+  <script src="vendor/qrcode.js?v=17"></script>
+  <script src="config.js?v=17"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>
