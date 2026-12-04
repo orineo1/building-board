@@ -323,6 +323,29 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   padding: 0.4rem 0.8rem;
 }
 
+/* ---------- Side column: weather + city updates ---------- */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-height: 0;
+  min-width: 0;
+}
+.side > .weather-panel { flex: 1 1 auto; }
+.side.has-city > .weather-panel { flex: 0 0 auto; }
+/* compact weather when the city-updates box shares the column */
+.has-city .weather-panel { padding: 0.6rem 0.8rem; }
+.has-city .weather-body { gap: 0.3rem; }
+.has-city .weather-panel .panel-title { margin-bottom: 0.2rem; }
+.has-city .weather-icon { width: 2.6rem; height: 2.6rem; }
+.has-city .weather-temp { font-size: 2.5rem; }
+.has-city .weather-stats dd { font-size: 1.05rem; }
+.has-city .weather-stats > div { padding: 0.1rem 0.4rem; }
+.has-city .hourly-section { margin-top: 0.1rem; }
+.has-city .hourly-title { margin-bottom: 0.15rem; }
+.has-city .hour { padding-block: 0.15rem; }
+.has-city .city-post-body { font-size: 0.85rem; }
+
 /* ---------- Weather ---------- */
 .weather-panel {
   background: var(--panel);
@@ -403,8 +426,8 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 .hourly {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.35rem;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.3rem;
 }
 .hour {
   background: var(--panel-2);
@@ -416,11 +439,60 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   min-width: 0;
   line-height: 1.15;
 }
-.hour-time { font-size: 0.75rem; color: var(--muted); direction: ltr; }
-.hour-icon { width: 1.8rem; height: 1.8rem; margin: 0.05rem 0; }
-.hour-temp { font-size: 1.1rem; font-weight: 800; }
-.hour-rain { font-size: 0.7rem; color: var(--muted); }
+.hour-time { font-size: 0.68rem; color: var(--muted); direction: ltr; }
+.hour-icon { width: 1.5rem; height: 1.5rem; margin: 0.05rem 0; }
+.hour-temp { font-size: 0.95rem; font-weight: 800; }
+.hour-rain { font-size: 0.62rem; color: var(--muted); }
 .hour-rain.likely { color: var(--accent); font-weight: 700; }
+
+/* ---------- City updates (Telegram) ---------- */
+.city-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  border-radius: var(--radius);
+  padding: 0.7rem 0.8rem;
+  overflow: hidden;
+}
+.city-panel[hidden] { display: none; }
+.city-title { font-size: 1.1rem; margin-bottom: 0.3rem; }
+.city-post {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.6s ease;
+}
+.city-post.fading { opacity: 0; }
+.city-post-date { font-size: 0.7rem; color: var(--muted); }
+.city-post-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 0.1rem 0 0.25rem;
+  overflow-wrap: anywhere;
+}
+.city-post-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 1.2rem), transparent 100%);
+          mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 1.2rem), transparent 100%);
+}
+.city-dots { display: flex; justify-content: center; gap: 0.3rem; margin-top: 0.3rem; }
+.city-dots span {
+  width: 0.4rem; height: 0.4rem; border-radius: 50%;
+  background: var(--muted); opacity: 0.35;
+}
+.city-dots span.on { background: var(--accent); opacity: 1; }
 
 .updated {
   margin-top: auto;
@@ -513,7 +585,8 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
     grid-template-columns: minmax(0, 1fr);
   }
   /* on a phone the weather comes first, then the messages */
-  .weather-panel { order: -1; }
+  .side { order: -1; }
+  .city-panel { max-height: 22rem; }
   .weather-icon { width: 4rem; height: 4rem; }
   .weather-now { flex-wrap: wrap; }
   .weather-temp { font-size: 3.2rem; }

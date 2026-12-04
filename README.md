@@ -4,8 +4,9 @@ A web page shown on the TV (or tablet) in the building lobby. It shows:
 
 1. **Messages from the building committee**: edited in an ordinary Google Sheet, no GitHub account needed.
 2. **Today's weather in Rehovot**: temperature, description, high and low, and chance of rain.
-3. **News headlines about Rehovot** (Google News; national headlines when there's no local news): in a scrolling ticker along the bottom of the screen.
-4. **A clock and today's date**: both Gregorian and Hebrew.
+3. **City updates** from the municipality's Telegram channel ([t.me/rehovotinfo](https://t.me/rehovotinfo)): the latest posts, one at a time, in a box under the weather.
+4. **News headlines about Rehovot** (Google News; national headlines when there's no local news): in a scrolling ticker along the bottom of the screen.
+5. **A clock and today's date**: both Gregorian and Hebrew.
 
 The page itself is in Hebrew and reads right to left.
 
@@ -102,6 +103,8 @@ While the link is empty, the screen shows 3 example messages and a small note ex
 | `newsRssUrl` | The address of the news feed (RSS). Default: Google News Israel |
 | `newsSourceName` | The text on the red label of the news ticker |
 | `newsFallbackRssUrl`, `newsFallbackSourceName` | A second feed (and its label) shown when the main feed has no headlines, e.g. on a quiet day for local news |
+| `telegramChannel` | The public Telegram channel for the "עדכוני העירייה" box (the name after `t.me/`). Default: `rehovotinfo`. Leave it empty (`""`) to remove the box |
+| `cityUpdatesTitle` | The title of that box |
 | `newsCount` | How many news headlines to show (default: 8) |
 | `refreshMinutes` | How often, in minutes, to refresh the data (default: 10) |
 | `reloadPageMinutes` | Reload the whole page every this many minutes (for example `60`). `0` = only once a day, after 03:00 (default) |
@@ -163,6 +166,9 @@ Check that the sheet is still published (File › Share › Publish to web), tha
 **The "עד תאריך" (until date) column doesn't work.**
 Make sure the date is written as day/month/year (`15/12/2026`) and that the sheet's locale is set to Israel (section 2, step 4).
 
+**The "עדכוני העירייה" box disappeared.**
+It is hidden when the channel has had no posts in the last 2 weeks, or when the outside service that reads it has never answered. Otherwise the last posts received stay on screen.
+
 **The news ticker disappeared.**
 The news comes through a free outside service. If it's unavailable, the ticker is hidden until the service is back. The rest of the screen keeps working as usual.
 
@@ -171,6 +177,6 @@ The news comes through a free outside service. If it's unavailable, the ticker i
 ### For technical people
 
 - A static site (HTML, CSS, JS) with no build step and no server. All settings are in `config.js`.
-- Weather: [Open-Meteo](https://open-meteo.com) (free, no API key). News: the Google News Israel RSS feed through `api.rss2json.com`, falling back to `api.allorigins.win` if that fails.
+- Weather: [Open-Meteo](https://open-meteo.com) (free, no API key). News: the Google News Israel RSS feed through `api.rss2json.com`, falling back to `api.allorigins.win` if that fails. City updates: the Telegram channel as RSS via RSSHub (`rsshub.app`) through `api.rss2json.com`, falling back to the public `t.me/s/<channel>` page through `api.allorigins.win`.
 - The last good data is saved in localStorage, so even after a reload with no network the screen is never blank.
 - Tests for the CSV parser: `node tests/csv.test.js`

@@ -258,14 +258,16 @@
     newsRssUrl: cfg.newsRssUrl || "https://news.google.com/rss?hl=he&gl=IL&ceid=IL:he",
     newsSourceName: String(cfg.newsSourceName || "חדשות"),
     newsFallbackRssUrl: String(cfg.newsFallbackRssUrl || "").trim(),
+    telegramChannel: String(cfg.telegramChannel || "").trim().replace(/^@|^https?:\/\/t\.me\/(s\/)?/i, "").replace(/\/.*$/, ""),
+    cityUpdatesTitle: String(cfg.cityUpdatesTitle || "עדכוני העירייה"),
     newsFallbackSourceName: String(cfg.newsFallbackSourceName || cfg.newsSourceName || "חדשות"),
     newsCount: Math.max(1, Number(cfg.newsCount) || 8),
     refreshMinutes: Math.max(1, Number(cfg.refreshMinutes) || 10),
     reloadPageMinutes: Math.max(0, Number(cfg.reloadPageMinutes) || 0)
   };
   const REFRESH_MS = settings.refreshMinutes * 60 * 1000;
-  const HOURLY_SLOTS = 8; // 8 slots x 3 hours = the next 24 hours
-  const HOURLY_STEP = 3;
+  const HOURLY_SLOTS = 6; // 6 slots x 4 hours = the next 24 hours
+  const HOURLY_STEP = 4;
   const $ = function (id) { return document.getElementById(id); };
 
   /* ---------- tiny localStorage cache (last good data survives a reload) ---------- */
@@ -754,11 +756,143 @@
       });
   }
 
+  /* ---------- City updates from a public Telegram channel ----------
+   * Telegram's public preview (t.me/s/<channel>) can't be read by a web page
+   * directly, so: 1) RSSHub turns the channel into RSS and rss2json delivers
+   * it as JSON; 2) if that fails, the preview page itself through allorigins. */
+  const CITY_POSTS = 5;                         // how many recent posts to rotate
+  const CITY_MAX_AGE_MS = 14 * 24 * 3600 * 1000; // ignore posts older than 2 weeks
+  const CITY_ROTATE_MS = 12000;
+
+  /** Plain text of a post's HTML: <br> → new line, no images, no *bold* markers. */
+  function postText(html) {
+    const doc = new DOMParser().parseFromString("<!doctype html><body>" + (html || ""), "text/html");
+    doc.querySelectorAll("br").forEach(function (br) { br.replaceWith("\n"); });
+    doc.querySelectorAll("p, div").forEach(function (b) { b.append("\n"); });
+    doc.querySelectorAll("img, video, audio, script, style").forEach(function (m) { m.remove(); });
+    return (doc.body.textContent || "")
+      .replace(/[*\u200f\u200e]/g, "")
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
+  function cityViaRss() {
+    const feed = "https://rsshub.app/telegram/channel/" + encodeURIComponent(settings.telegramChannel);
+    return fetchWithTimeout("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feed), 20000)
+      .then(function (res) { return res.json(); })
+      .then(function (j) {
+        if (!j || j.status !== "ok" || !Array.isArray(j.items)) throw new Error("rss2json/rsshub failed");
+        return j.items.map(function (it) {
+          // rss2json gives "YYYY-MM-DD HH:MM:SS" in UTC
+          const t = Date.parse(String(it.pubDate || "").replace(" ", "T") + "Z");
+          return { time: t, text: postText(it.description || it.content || "") };
+        });
+      });
+  }
+
+  function cityViaPreview() {
+    const page = "https://t.me/s/" + encodeURIComponent(settings.telegramChannel);
+    return fetchWithTimeout("https://api.allorigins.win/raw?url=" + encodeURIComponent(page), 20000)
+      .then(function (res) { return res.text(); })
+      .then(function (html) {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const msgs = Array.prototype.slice.call(doc.querySelectorAll(".tgme_widget_message"));
+        if (!msgs.length) throw new Error("No posts in Telegram preview");
+        return msgs.map(function (m) {
+          const body = m.querySelector(".tgme_widget_message_bubble > .tgme_widget_message_text");
+          const time = m.querySelector(".tgme_widget_message_date time");
+          return {
+            time: time ? Date.parse(time.getAttribute("datetime")) : NaN,
+            text: body ? postText(body.innerHTML) : ""
+          };
+        });
+      });
+  }
+
+  function cleanPosts(posts) {
+    const now = Date.now();
+    return posts
+      .filter(function (p) { return p.text && !isNaN(p.time) && now - p.time < CITY_MAX_AGE_MS; })
+      .sort(function (a, b) { return b.time - a.time; })
+      .slice(0, CITY_POSTS);
+  }
+
+  const cityFmt = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+  let cityPosts = [], cityIndex = 0, citySignature = "", cityTimer = null;
+
+  function showCityPost(i) {
+    const p = cityPosts[i];
+    if (!p) return;
+    const lines = p.text.split("\n");
+    const title = lines.shift();
+    $("city-post-date").textContent = cityFmt.format(new Date(p.time)).replace(",", " ·");
+    $("city-post-title").textContent = title;
+    $("city-post-body").textContent = lines.join("\n").trim();
+    $("city-post-body").scrollTop = 0;
+    Array.prototype.forEach.call($("city-dots").children, function (d, k) { d.className = k === i ? "on" : ""; });
+  }
+
+  function renderCity(posts) {
+    const sig = JSON.stringify(posts);
+    if (sig === citySignature) return;
+    citySignature = sig;
+    cityPosts = posts;
+    const show = posts.length > 0;
+    $("city-panel").hidden = !show;
+    $("side").classList.toggle("has-city", show);
+    if (!show) return;
+    $("city-title").textContent = settings.cityUpdatesTitle;
+    const dots = document.createDocumentFragment();
+    posts.forEach(function () { dots.appendChild(el("span")); });
+    $("city-dots").replaceChildren(dots);
+    $("city-dots").hidden = posts.length < 2;
+    cityIndex = 0;
+    showCityPost(0);
+    clearInterval(cityTimer);
+    if (posts.length > 1) {
+      cityTimer = setInterval(function () {
+        const post = $("city-post");
+        post.classList.add("fading");
+        setTimeout(function () {
+          cityIndex = (cityIndex + 1) % cityPosts.length;
+          showCityPost(cityIndex);
+          post.classList.remove("fading");
+        }, 600);
+      }, CITY_ROTATE_MS);
+    }
+  }
+
+  function loadCity() {
+    if (!settings.telegramChannel) return Promise.resolve();
+    return cityViaRss()
+      .then(function (posts) {
+        posts = cleanPosts(posts);
+        if (!posts.length) throw new Error("No recent posts via RSS");
+        return posts;
+      })
+      .catch(function (err) {
+        console.warn("City updates: RSS route failed, trying the Telegram preview:", err);
+        return cityViaPreview().then(cleanPosts);
+      })
+      .then(function (posts) {
+        cache.set("city", posts);
+        renderCity(posts);
+      })
+      .catch(function (err) {
+        console.warn("City updates unavailable, keeping last good posts:", err);
+        if (citySignature) return;
+        const cached = cache.get("city");
+        if (cached && Array.isArray(cached.data)) renderCity(cleanPosts(cached.data));
+      });
+  }
+
   /* ---------- Start ---------- */
   function refreshAll() {
     loadMessages();
     loadWeather();
     loadNews();
+    loadCity();
   }
 
   // Show cached data immediately so the screen is never empty while loading.

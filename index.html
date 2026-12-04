@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Heebo:wght@400;500;700;800&display=swap">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <!-- Weather icons (used via <use href="#wx-...">) -->
@@ -88,6 +88,7 @@
       <p id="messages-note" class="messages-note" hidden></p>
     </section>
 
+    <div id="side" class="side">
     <aside class="weather-panel" aria-labelledby="weather-city">
       <h2 id="weather-city" class="panel-title">מזג האוויר</h2>
       <div id="weather-body" class="weather-body">
@@ -111,6 +112,18 @@
         <p id="weather-updated" class="updated"></p>
       </div>
     </aside>
+
+    <!-- city updates from the municipality's public Telegram channel -->
+    <section id="city-panel" class="city-panel" aria-labelledby="city-title" hidden>
+      <h2 id="city-title" class="panel-title city-title">עדכוני העירייה</h2>
+      <article id="city-post" class="city-post">
+        <div id="city-post-date" class="city-post-date"></div>
+        <h3 id="city-post-title" class="city-post-title"></h3>
+        <p id="city-post-body" class="city-post-body"></p>
+      </article>
+      <div id="city-dots" class="city-dots" aria-hidden="true"></div>
+    </section>
+    </div>
   </main>
 
   <footer id="ticker" class="ticker" hidden>
@@ -120,7 +133,7 @@
     </div>
   </footer>
 
-  <script src="config.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="config.js?v=14"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>

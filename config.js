@@ -31,6 +31,10 @@ const CONFIG = {
   newsRssUrl: "https://news.google.com/rss/search?q=%22עיריית+רחובות%22+OR+%22ראש+עיריית+רחובות%22&hl=he&gl=IL&ceid=IL:he",
   newsSourceName: "חדשות רחובות",
 
+  // עדכוני העירייה מערוץ הטלגרם הציבורי (השם שאחרי t.me/). ריק = בלי התיבה.
+  telegramChannel: "rehovotinfo",
+  cityUpdatesTitle: "עדכוני העירייה",
+
   // אם בפיד הראשי אין כותרות (למשל ביום שקט ברחובות) – מציגים במקומו את הפיד הזה
   newsFallbackRssUrl: "https://news.google.com/rss?hl=he&gl=IL&ceid=IL:he",
   newsFallbackSourceName: "חדשות",
