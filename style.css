@@ -372,6 +372,18 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 .has-city .hourly-title { margin-bottom: 0.15rem; }
 .has-city .hour { padding-block: 0.15rem; }
 .has-city .city-post-body { font-size: 0.85rem; }
+/* squeeze the weather further so the city updates get more room */
+.has-city .weather-panel .panel-title { font-size: 1.15rem; }
+.has-city .weather-stats { gap: 0.25rem; grid-template-columns: 1fr 1fr 1.3fr; }
+.has-city .weather-stats > div {
+  display: flex; align-items: baseline; justify-content: center; gap: 0.3rem;
+}
+.has-city .weather-stats dt { font-size: 0.62rem; }
+.has-city .weather-stats > div { gap: 0.2rem; padding-inline: 0.2rem; overflow: hidden; }
+.has-city .weather-stats dd { font-size: 0.92rem; }
+.has-city .hourly-title { display: none; }   /* the hours speak for themselves */
+.has-city .hour-icon { width: 1.3rem; height: 1.3rem; }
+.has-city .updated { display: none; }        /* "updated at" – not needed on screen */
 
 /* ---------- Weather ---------- */
 .weather-panel {

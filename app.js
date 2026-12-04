@@ -271,8 +271,16 @@
    * ===================================================================== */
 
   const cfg = (typeof CONFIG !== "undefined" && CONFIG) || {};
+  function hourSetting(v, fallback) {
+    const n = Number(v);
+    return v !== "" && v !== null && v !== undefined && Number.isFinite(n) && n >= 0 && n <= 24 ? Math.floor(n) % 24 : fallback;
+  }
+
   const settings = {
     theme: String(cfg.theme || "dark").trim().toLowerCase(),
+    nightTheme: String(cfg.nightTheme || "").trim().toLowerCase(),
+    nightFrom: hourSetting(cfg.nightFrom, 23),
+    nightTo: hourSetting(cfg.nightTo, 6),
     buildingName: cfg.buildingName || "לוח מודעות הבניין",
     messagesCsvUrl: String(cfg.messagesCsvUrl || "").trim(),
     weather: Object.assign({ city: "רחובות", latitude: 31.8928, longitude: 34.8113 }, cfg.weather || {}),
@@ -327,7 +335,19 @@
   }
 
   /* ---------- Header: name, clock, dates ---------- */
-  if (settings.theme && settings.theme !== "dark") document.documentElement.setAttribute("data-theme", settings.theme);
+  /** Day theme, or the night theme between nightFrom and nightTo (e.g. 23:00–06:00). */
+  let appliedTheme = null;
+  function applyTheme(now) {
+    const h = now.getHours(), from = settings.nightFrom, to = settings.nightTo;
+    const night = settings.nightTheme && from !== to &&
+      (from < to ? h >= from && h < to : h >= from || h < to);
+    const theme = night ? settings.nightTheme : settings.theme;
+    if (theme === appliedTheme) return;
+    appliedTheme = theme;
+    if (theme && theme !== "dark") document.documentElement.setAttribute("data-theme", theme);
+    else document.documentElement.removeAttribute("data-theme");
+  }
+  applyTheme(new Date());
   $("ticker-label").textContent = settings.newsSourceName;
   document.title = settings.buildingName;
   $("building-name").textContent = settings.buildingName;
@@ -339,6 +359,7 @@
   function tickClock() {
     const now = new Date();
     $("clock").textContent = clockFmt.format(now);
+    applyTheme(now);
     const key = now.toDateString();
     if (key !== lastDateKey) {
       lastDateKey = key;
