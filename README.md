@@ -103,7 +103,7 @@ While the link is empty, the screen shows 3 example messages and a small note ex
 | `theme` | The day design: `fresh` (green), `light`, `warm`, `stone` or `dark` |
 | `nightTheme`, `nightFrom`, `nightTo` | The design used at night and its hours (default: `dark` from 23 to 6). `nightTheme: ""` = the same design all day |
 | `serviceQrUrl` | The link inside the QR code for fault reports. Leave it empty (`""`) to remove the QR box |
-| `serviceQrTitle`, `serviceQrText` | The two lines of text beside the QR code |
+| `serviceQrTitle`, `serviceQrText` | The two lines of text beside the QR code. Leave both empty (`""`) to show only the code |
 | `weather` | The city and its location (latitude/longitude) for the forecast |
 | `newsRssUrl` | The address of the news feed (RSS). Default: Google News Israel |
 | `newsSourceName` | The text on the red label of the news ticker |

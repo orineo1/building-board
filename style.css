@@ -206,6 +206,8 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   flex-shrink: 0;
 }
 .service-qr[hidden] { display: none; }
+.service-qr.qr-only { padding: 0.3rem; }
+.service-qr.qr-only .service-qr-text { display: none; }
 .service-qr-code {
   display: block;
   width: 4.2rem;

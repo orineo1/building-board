@@ -26,8 +26,9 @@ const CONFIG = {
 
   // קוד QR לפתיחת קריאת שירות (תקלה בבניין). ריק = בלי הקוד.
   serviceQrUrl: "https://www.oxs.co.il/clientTenant/login",
-  serviceQrTitle: "תקלה בבניין?",
-  serviceQrText: "סרקו לפתיחת קריאת שירות",
+  // הטקסט ליד הקוד (ריק = רק הקוד, בלי טקסט). למשל: "תקלה בבניין?" / "סרקו לפתיחת קריאת שירות"
+  serviceQrTitle: "",
+  serviceQrText: "",
 
   // מזג האוויר – העיר והמיקום שלה
   weather: {

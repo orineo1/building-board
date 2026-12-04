@@ -293,8 +293,8 @@
     newsCount: Math.max(1, Number(cfg.newsCount) || 8),
     refreshMinutes: Math.max(1, Number(cfg.refreshMinutes) || 10),
     serviceQrUrl: String(cfg.serviceQrUrl || "").trim(),
-    serviceQrTitle: String(cfg.serviceQrTitle || "תקלה בבניין?"),
-    serviceQrText: String(cfg.serviceQrText || "סרקו לפתיחת קריאת שירות"),
+    serviceQrTitle: String(cfg.serviceQrTitle == null ? "תקלה בבניין?" : cfg.serviceQrTitle).trim(),
+    serviceQrText: String(cfg.serviceQrText == null ? "סרקו לפתיחת קריאת שירות" : cfg.serviceQrText).trim(),
     reloadPageMinutes: Math.max(0, Number(cfg.reloadPageMinutes) || 0)
   };
   const REFRESH_MS = settings.refreshMinutes * 60 * 1000;
@@ -998,6 +998,9 @@
     $("service-qr-code").replaceChildren(svg);
     $("service-qr-title").textContent = settings.serviceQrTitle;
     $("service-qr-sub").textContent = settings.serviceQrText;
+    const noText = !settings.serviceQrTitle && !settings.serviceQrText;
+    $("service-qr").classList.toggle("qr-only", noText); // just the code, no text beside it
+    if (noText) $("service-qr").setAttribute("aria-label", "קריאת שירות");
     if (/^https?:\/\//i.test(url)) $("service-qr").href = url; // tappable on a phone
     $("service-qr").hidden = false;
   }
