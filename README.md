@@ -4,7 +4,7 @@ A web page shown on the TV (or tablet) in the building lobby. It shows:
 
 1. **Messages from the building committee**: edited in an ordinary Google Sheet, no GitHub account needed.
 2. **Today's weather in Rehovot**: temperature, description, high and low, and chance of rain.
-3. **News headlines from ynet**: in a scrolling ticker along the bottom of the screen.
+3. **News headlines** (Google News Israel, from all the main Israeli news sites): in a scrolling ticker along the bottom of the screen.
 4. **A clock and today's date**: both Gregorian and Hebrew.
 
 The page itself is in Hebrew and reads right to left.
@@ -99,7 +99,8 @@ While the link is empty, the screen shows 3 example messages and a small note ex
 | Setting | What it does |
 |---|---|
 | `weather` | The city and its location (latitude/longitude) for the forecast |
-| `newsRssUrl` | The address of the ynet news feed |
+| `newsRssUrl` | The address of the news feed (RSS). Default: Google News Israel |
+| `newsSourceName` | The text on the red label of the news ticker (default: `חדשות`) |
 | `newsCount` | How many news headlines to show (default: 8) |
 | `refreshMinutes` | How often, in minutes, to refresh the data (default: 10) |
 | `reloadPageMinutes` | Reload the whole page every this many minutes (for example `60`). `0` = only once a day, after 03:00 (default) |
@@ -169,6 +170,6 @@ The news comes through a free outside service. If it's unavailable, the ticker i
 ### For technical people
 
 - A static site (HTML, CSS, JS) with no build step and no server. All settings are in `config.js`.
-- Weather: [Open-Meteo](https://open-meteo.com) (free, no API key). News: the ynet RSS feed through `api.rss2json.com`, falling back to `api.allorigins.win` if that fails.
+- Weather: [Open-Meteo](https://open-meteo.com) (free, no API key). News: the Google News Israel RSS feed through `api.rss2json.com`, falling back to `api.allorigins.win` if that fails.
 - The last good data is saved in localStorage, so even after a reload with no network the screen is never blank.
 - Tests for the CSV parser: `node tests/csv.test.js`

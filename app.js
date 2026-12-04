@@ -255,7 +255,8 @@
     buildingName: cfg.buildingName || "לוח מודעות הבניין",
     messagesCsvUrl: String(cfg.messagesCsvUrl || "").trim(),
     weather: Object.assign({ city: "רחובות", latitude: 31.8928, longitude: 34.8113 }, cfg.weather || {}),
-    newsRssUrl: cfg.newsRssUrl || "https://www.ynet.co.il/Integration/StoryRss2.xml",
+    newsRssUrl: cfg.newsRssUrl || "https://news.google.com/rss?hl=he&gl=IL&ceid=IL:he",
+    newsSourceName: String(cfg.newsSourceName || "חדשות"),
     newsCount: Math.max(1, Number(cfg.newsCount) || 8),
     refreshMinutes: Math.max(1, Number(cfg.refreshMinutes) || 10),
     reloadPageMinutes: Math.max(0, Number(cfg.reloadPageMinutes) || 0)
@@ -299,6 +300,7 @@
 
   /* ---------- Header: name, clock, dates ---------- */
   if (settings.theme && settings.theme !== "dark") document.documentElement.setAttribute("data-theme", settings.theme);
+  $("ticker-label").textContent = settings.newsSourceName;
   document.title = settings.buildingName;
   $("building-name").textContent = settings.buildingName;
 
@@ -630,6 +632,19 @@
       });
   }
 
+  /** Google News titles end with " - <outlet>"; show the outlet smaller after the headline. */
+  function tickerItem(title) {
+    const item = el("span", "ticker-item");
+    const m = title.match(/^(.*\S)\s+[-–—]\s+([^-–—]{2,40})$/);
+    if (m) {
+      item.appendChild(document.createTextNode(m[1]));
+      item.appendChild(el("span", "ticker-source", m[2]));
+    } else {
+      item.textContent = title;
+    }
+    return item;
+  }
+
   let newsSignature = "";
   function renderNews(titles) {
     const ticker = $("ticker");
@@ -643,7 +658,7 @@
     const buildCopy = function () {
       const group = el("div", "ticker-group");
       group.style.display = "flex";
-      titles.forEach(function (t) { group.appendChild(el("span", "ticker-item", t)); });
+      titles.forEach(function (t) { group.appendChild(tickerItem(t)); });
       return group;
     };
     track.replaceChildren(buildCopy());
@@ -651,7 +666,7 @@
     const windowWidth = track.parentElement.clientWidth || window.innerWidth;
     let guard = 0;
     while (track.firstChild.scrollWidth < windowWidth && guard++ < 10) {
-      titles.forEach(function (t) { track.firstChild.appendChild(el("span", "ticker-item", t)); });
+      titles.forEach(function (t) { track.firstChild.appendChild(tickerItem(t)); });
     }
     track.appendChild(track.firstChild.cloneNode(true));
     const copyWidth = track.firstChild.scrollWidth;

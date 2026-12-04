@@ -25,8 +25,11 @@ const CONFIG = {
     longitude: 34.8113
   },
 
-  // מבזקי חדשות (ynet)
-  newsRssUrl: "https://www.ynet.co.il/Integration/StoryRss2.xml",
+  // פס החדשות בתחתית המסך: כתובת ה-RSS והכיתוב שמופיע בתווית האדומה
+  // (Google News ישראל מרכז כותרות מכל אתרי החדשות; ל-ynet בלבד:
+  //  "https://www.ynet.co.il/Integration/StoryRss2.xml")
+  newsRssUrl: "https://news.google.com/rss?hl=he&gl=IL&ceid=IL:he",
+  newsSourceName: "חדשות",
   newsCount: 8,
 
   // כל כמה דקות לרענן את ההודעות, מזג האוויר והחדשות
