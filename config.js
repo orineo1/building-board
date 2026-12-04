@@ -25,7 +25,7 @@ const CONFIG = {
   messagesCsvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQtnEEJqwseucAhM87UrxKru4F_ONHrCiOZAuQDcHT1UHDJsUMpFQ9LwfNXCBuX9Po0EnuxaE3OjMpR/pub?gid=1482648048&single=true&output=csv",
 
   // זמני שבת (מוצגים רק בשישי ובשבת) וחגים – למשל חנוכייה בחנוכה. false = בלי.
-  jewishCalendar: false,
+  jewishCalendar: true,
 
   // קוד QR לפתיחת קריאת שירות (תקלה בבניין). ריק = בלי הקוד.
   // (קישור קריאת השירות של יוני אחזקות: "https://www.oxs.co.il/clientTenant/login")
