@@ -257,6 +257,8 @@
     weather: Object.assign({ city: "רחובות", latitude: 31.8928, longitude: 34.8113 }, cfg.weather || {}),
     newsRssUrl: cfg.newsRssUrl || "https://news.google.com/rss?hl=he&gl=IL&ceid=IL:he",
     newsSourceName: String(cfg.newsSourceName || "חדשות"),
+    newsFallbackRssUrl: String(cfg.newsFallbackRssUrl || "").trim(),
+    newsFallbackSourceName: String(cfg.newsFallbackSourceName || cfg.newsSourceName || "חדשות"),
     newsCount: Math.max(1, Number(cfg.newsCount) || 8),
     refreshMinutes: Math.max(1, Number(cfg.refreshMinutes) || 10),
     reloadPageMinutes: Math.max(0, Number(cfg.reloadPageMinutes) || 0)
@@ -607,8 +609,8 @@
   }
 
   /* ---------- News ticker (ynet RSS via public CORS proxies) ---------- */
-  function newsViaRss2Json() {
-    const url = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(settings.newsRssUrl);
+  function newsViaRss2Json(feedUrl) {
+    const url = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feedUrl);
     return fetchWithTimeout(url, 20000)
       .then(function (res) { return res.json(); })
       .then(function (j) {
@@ -617,8 +619,8 @@
       });
   }
 
-  function newsViaAllOrigins() {
-    const url = "https://api.allorigins.win/raw?url=" + encodeURIComponent(settings.newsRssUrl);
+  function newsViaAllOrigins(feedUrl) {
+    const url = "https://api.allorigins.win/raw?url=" + encodeURIComponent(feedUrl);
     return fetchWithTimeout(url, 20000)
       .then(function (res) { return res.text(); })
       .then(function (xmlText) {
@@ -646,10 +648,11 @@
   }
 
   let newsSignature = "";
-  function renderNews(titles) {
+  function renderNews(titles, label) {
     const ticker = $("ticker");
     if (!titles.length) { ticker.hidden = true; return; }
-    const sig = JSON.stringify(titles);
+    $("ticker-label").textContent = label || settings.newsSourceName;
+    const sig = JSON.stringify([titles, label || ""]);
     if (sig === newsSignature && !ticker.hidden) return;
     newsSignature = sig;
     ticker.hidden = false;
@@ -685,25 +688,43 @@
       .slice(0, settings.newsCount);
   }
 
-  function loadNews() {
-    return newsViaRss2Json()
+  /** Headlines of one feed: rss2json first, allorigins if that fails. Rejects if there are none. */
+  function fetchFeed(feedUrl) {
+    return newsViaRss2Json(feedUrl)
       .catch(function (err) {
         console.warn("rss2json failed, trying allorigins:", err);
-        return newsViaAllOrigins();
+        return newsViaAllOrigins(feedUrl);
       })
       .then(function (titles) {
         titles = cleanTitles(titles);
-        if (!titles.length) throw new Error("No headlines");
-        cache.set("news", titles);
-        renderNews(titles);
+        if (!titles.length) throw new Error("No headlines in " + feedUrl);
+        return titles;
+      });
+  }
+
+  function loadNews() {
+    return fetchFeed(settings.newsRssUrl)
+      .then(function (titles) { return { titles: titles, label: settings.newsSourceName }; })
+      .catch(function (err) {
+        // e.g. a quiet day with no local news: show the fallback feed instead
+        if (!settings.newsFallbackRssUrl || settings.newsFallbackRssUrl === settings.newsRssUrl) throw err;
+        console.warn("Main news feed empty or unavailable, using the fallback feed:", err);
+        return fetchFeed(settings.newsFallbackRssUrl)
+          .then(function (titles) { return { titles: titles, label: settings.newsFallbackSourceName }; });
+      })
+      .then(function (news) {
+        cache.set("news", news);
+        renderNews(news.titles, news.label);
       })
       .catch(function (err) {
         console.warn("News unavailable:", err);
         if (newsSignature) return; // keep showing the last good headlines
         const cached = cache.get("news");
+        const data = cached && cached.data;
+        const titles = Array.isArray(data) ? data : data && data.titles; // older cache stored a plain list
         // use cached headlines only if they are less than 6 hours old
-        if (cached && Array.isArray(cached.data) && Date.now() - cached.at < 6 * 3600 * 1000) {
-          renderNews(cached.data);
+        if (Array.isArray(titles) && titles.length && Date.now() - cached.at < 6 * 3600 * 1000) {
+          renderNews(titles, data.label);
         } else {
           $("ticker").hidden = true; // hide quietly
         }
@@ -738,7 +759,7 @@
   window.addEventListener("resize", function () {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
-      if (newsSignature) { const t = JSON.parse(newsSignature); newsSignature = ""; renderNews(t); }
+      if (newsSignature) { const t = JSON.parse(newsSignature); newsSignature = ""; renderNews(t[0], t[1]); }
       scroller.reset();
     }, 300);
   });

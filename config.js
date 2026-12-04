@@ -28,8 +28,12 @@ const CONFIG = {
   // פס החדשות בתחתית המסך: כתובת ה-RSS והכיתוב שמופיע בתווית האדומה
   // (Google News ישראל מרכז כותרות מכל אתרי החדשות; ל-ynet בלבד:
   //  "https://www.ynet.co.il/Integration/StoryRss2.xml")
-  newsRssUrl: "https://news.google.com/rss?hl=he&gl=IL&ceid=IL:he",
-  newsSourceName: "חדשות",
+  newsRssUrl: "https://news.google.com/rss/search?q=%22עיריית+רחובות%22+OR+%22ראש+עיריית+רחובות%22&hl=he&gl=IL&ceid=IL:he",
+  newsSourceName: "חדשות רחובות",
+
+  // אם בפיד הראשי אין כותרות (למשל ביום שקט ברחובות) – מציגים במקומו את הפיד הזה
+  newsFallbackRssUrl: "https://news.google.com/rss?hl=he&gl=IL&ceid=IL:he",
+  newsFallbackSourceName: "חדשות",
   newsCount: 8,
 
   // כל כמה דקות לרענן את ההודעות, מזג האוויר והחדשות

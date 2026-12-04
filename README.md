@@ -4,7 +4,7 @@ A web page shown on the TV (or tablet) in the building lobby. It shows:
 
 1. **Messages from the building committee**: edited in an ordinary Google Sheet, no GitHub account needed.
 2. **Today's weather in Rehovot**: temperature, description, high and low, and chance of rain.
-3. **News headlines** (Google News Israel, from all the main Israeli news sites): in a scrolling ticker along the bottom of the screen.
+3. **News headlines about Rehovot** (Google News; national headlines when there's no local news): in a scrolling ticker along the bottom of the screen.
 4. **A clock and today's date**: both Gregorian and Hebrew.
 
 The page itself is in Hebrew and reads right to left.
@@ -100,7 +100,8 @@ While the link is empty, the screen shows 3 example messages and a small note ex
 |---|---|
 | `weather` | The city and its location (latitude/longitude) for the forecast |
 | `newsRssUrl` | The address of the news feed (RSS). Default: Google News Israel |
-| `newsSourceName` | The text on the red label of the news ticker (default: `חדשות`) |
+| `newsSourceName` | The text on the red label of the news ticker |
+| `newsFallbackRssUrl`, `newsFallbackSourceName` | A second feed (and its label) shown when the main feed has no headlines, e.g. on a quiet day for local news |
 | `newsCount` | How many news headlines to show (default: 8) |
 | `refreshMinutes` | How often, in minutes, to refresh the data (default: 10) |
 | `reloadPageMinutes` | Reload the whole page every this many minutes (for example `60`). `0` = only once a day, after 03:00 (default) |
