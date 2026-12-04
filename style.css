@@ -487,6 +487,15 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 1.2rem), transparent 100%);
           mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 1.2rem), transparent 100%);
 }
+/* while scrolling a long post, fade the top edge too; at the end, show the last line fully */
+.city-post-body.scrolled {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1.2rem, #000 calc(100% - 1.2rem), transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 1.2rem, #000 calc(100% - 1.2rem), transparent 100%);
+}
+.city-post-body.scrolled.at-end {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1.2rem);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 1.2rem);
+}
 .city-dots { display: flex; justify-content: center; gap: 0.3rem; margin-top: 0.3rem; }
 .city-dots span {
   width: 0.4rem; height: 0.4rem; border-radius: 50%;

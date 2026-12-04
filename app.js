@@ -783,7 +783,10 @@
    * it as JSON; 2) if that fails, the preview page itself through allorigins. */
   const CITY_POSTS = 5;                         // how many recent posts to rotate
   const CITY_MAX_AGE_MS = 14 * 24 * 3600 * 1000; // ignore posts older than 2 weeks
-  const CITY_ROTATE_MS = 12000;
+  const CITY_ROTATE_MS = 12000;   // how long a short post stays on screen
+  const CITY_START_MS = 4000;     // a long post: pause at the top before scrolling…
+  const CITY_END_MS = 4000;       // …and at the end before moving on
+  const CITY_SPEED = 22;          // scroll speed, px per second at 1080p
 
   /** Plain text of a post's HTML: <br> → new line, no images, no *bold* markers. */
   function postText(html) {
@@ -843,7 +846,7 @@
   }
 
   const cityFmt = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
-  let cityPosts = [], cityIndex = 0, citySignature = "", cityTimer = null;
+  let cityPosts = [], cityIndex = 0, citySignature = "", cityTimer = null, cityRun = 0;
 
   function showCityPost(i) {
     const p = cityPosts[i];
@@ -854,6 +857,7 @@
     $("city-post-title").textContent = title;
     $("city-post-body").textContent = lines.join("\n").trim();
     $("city-post-body").scrollTop = 0;
+    $("city-post-body").classList.remove("scrolled", "at-end");
     Array.prototype.forEach.call($("city-dots").children, function (d, k) { d.className = k === i ? "on" : ""; });
   }
 
@@ -872,19 +876,53 @@
     $("city-dots").replaceChildren(dots);
     $("city-dots").hidden = posts.length < 2;
     cityIndex = 0;
-    showCityPost(0);
-    clearInterval(cityTimer);
-    if (posts.length > 1) {
-      cityTimer = setInterval(function () {
-        const post = $("city-post");
-        post.classList.add("fading");
-        setTimeout(function () {
-          cityIndex = (cityIndex + 1) % cityPosts.length;
-          showCityPost(cityIndex);
-          post.classList.remove("fading");
-        }, 600);
-      }, CITY_ROTATE_MS);
+    cityCycle();
+  }
+
+  /** Show the current post; scroll a long one down to its end; then go to the next post. */
+  function cityCycle() {
+    const token = ++cityRun;               // a newer render cancels this cycle
+    const alive = function () { return token === cityRun; };
+    clearTimeout(cityTimer);
+    showCityPost(cityIndex);
+    const body = $("city-post-body");
+
+    function next() {
+      if (!alive()) return;
+      const post = $("city-post");
+      post.classList.add("fading");
+      cityTimer = setTimeout(function () {
+        if (!alive()) return;
+        cityIndex = (cityIndex + 1) % cityPosts.length; // one post only: show it again from the top
+        post.classList.remove("fading");
+        cityCycle();
+      }, 600);
     }
+
+    cityTimer = setTimeout(function () {
+      if (!alive()) return;
+      const max = body.scrollHeight - body.clientHeight;
+      if (max <= 2) {                      // fits: just keep it on screen a while
+        if (cityPosts.length > 1) cityTimer = setTimeout(next, CITY_ROTATE_MS - CITY_START_MS);
+        return;                            // a single short post simply stays
+      }
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const speed = CITY_SPEED * rem / 30;
+      let pos = 0, last = null;
+      body.classList.add("scrolled");
+      (function step(now) {
+        if (!alive()) return;
+        if (last !== null) pos = Math.min(max, pos + speed * Math.min(now - last, 100) / 1000);
+        last = now;
+        body.scrollTop = pos;
+        if (pos >= max) {
+          body.classList.add("at-end");
+          cityTimer = setTimeout(next, CITY_END_MS);
+          return;
+        }
+        requestAnimationFrame(step);
+      })(performance.now());
+    }, CITY_START_MS);
   }
 
   function loadCity() {
