@@ -241,7 +241,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 .layout {
   display: grid;
   /* first column = messages (on the right in RTL), second = weather */
-  grid-template-columns: minmax(0, 1fr) minmax(0, 27%);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 32%);
   gap: var(--gap);
   padding: var(--gap);
   min-height: 0;
