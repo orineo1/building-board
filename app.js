@@ -690,6 +690,9 @@
 
   /** Headlines of one feed: rss2json first, allorigins if that fails. Rejects if there are none. */
   function fetchFeed(feedUrl) {
+    // Write Hebrew and other non-ASCII characters in the address as %XX, so
+    // every proxy passes the address on to the feed unchanged.
+    try { feedUrl = new URL(feedUrl).href; } catch (e) { /* keep as written */ }
     return newsViaRss2Json(feedUrl)
       .catch(function (err) {
         console.warn("rss2json failed, trying allorigins:", err);
@@ -697,19 +700,39 @@
       })
       .then(function (titles) {
         titles = cleanTitles(titles);
-        if (!titles.length) throw new Error("No headlines in " + feedUrl);
+        if (!titles.length) {
+          const empty = new Error("No headlines in " + feedUrl);
+          empty.empty = true; // the feed answered, it just has nothing right now
+          throw empty;
+        }
         return titles;
       });
   }
 
+  const MAIN_NEWS_KEEP_MS = 6 * 3600 * 1000;
+
   function loadNews() {
-    return fetchFeed(settings.newsRssUrl)
-      .then(function (titles) { return { titles: titles, label: settings.newsSourceName }; })
+    const main = settings.newsRssUrl, fallback = settings.newsFallbackRssUrl;
+    return fetchFeed(main)
+      .then(function (titles) {
+        const news = { titles: titles, label: settings.newsSourceName };
+        cache.set("newsMain", news); // last good headlines of the main feed
+        return news;
+      })
       .catch(function (err) {
-        // e.g. a quiet day with no local news: show the fallback feed instead
-        if (!settings.newsFallbackRssUrl || settings.newsFallbackRssUrl === settings.newsRssUrl) throw err;
+        if (!fallback || fallback === main) throw err;
+        // A short failure (a proxy hiccup) is not a reason to switch feeds:
+        // keep the main feed's last headlines for up to 6 hours.
+        if (!err.empty) {
+          const last = cache.get("newsMain");
+          if (last && last.data && Array.isArray(last.data.titles) && Date.now() - last.at < MAIN_NEWS_KEEP_MS) {
+            console.warn("Main news feed unavailable, keeping its last headlines:", err);
+            return last.data;
+          }
+        }
+        // The main feed is empty (e.g. a quiet day for local news) or down for long: use the fallback.
         console.warn("Main news feed empty or unavailable, using the fallback feed:", err);
-        return fetchFeed(settings.newsFallbackRssUrl)
+        return fetchFeed(fallback)
           .then(function (titles) { return { titles: titles, label: settings.newsFallbackSourceName }; });
       })
       .then(function (news) {
