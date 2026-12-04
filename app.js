@@ -234,7 +234,28 @@
     return (doc.body.textContent || "").trim();
   }
 
+  /**
+   * Remove links from a Telegram post's plain text: a screen can't click them.
+   * Lines that are only a call to follow a link ("להרשמה >> https://…", the
+   * "📢 כל מה שקורה ברחובות… >>" footer, "הצטרפו לקבוצה השקטה") are dropped,
+   * and any other bare web address is cut out of its line.
+   */
+  function stripLinks(text) {
+    const URL_RE = /(?:https?:\/\/|www\.)\S+|\b(?:t\.me|did\.li|bit\.ly)\/\S+/gi;
+    return String(text || "").split("\n").map(function (line) {
+      const hadLink = URL_RE.test(line);
+      URL_RE.lastIndex = 0;
+      const rest = line.replace(URL_RE, "").replace(/\s+$/, "");
+      if (hadLink && (/[>»👈]\s*[:.]?$/u.test(rest) || !/[\p{L}\p{N}]/u.test(rest))) return null;
+      if (/הקבוצות השקטות|הצטרפו לקבוצה/.test(rest)) return null;
+      return rest;
+    }).filter(function (l) { return l !== null; }).join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
   const api = {
+    stripLinks: stripLinks,
     parseCSV: parseCSV,
     parseDate: parseDate,
     messagesFromCSV: messagesFromCSV,
@@ -770,11 +791,14 @@
     doc.querySelectorAll("br").forEach(function (br) { br.replaceWith("\n"); });
     doc.querySelectorAll("p, div").forEach(function (b) { b.append("\n"); });
     doc.querySelectorAll("img, video, audio, script, style").forEach(function (m) { m.remove(); });
-    return (doc.body.textContent || "")
+    // link-preview cards (RSSHub puts them in a <blockquote> starting with the site's domain)
+    doc.querySelectorAll("blockquote").forEach(function (q) {
+      const first = q.firstElementChild ? q.firstElementChild.textContent.trim() : "";
+      if (/^[\w-]+(\.[\w-]+)+$/.test(first) || q.querySelector("a[href]")) q.remove();
+    });
+    return stripLinks((doc.body.textContent || "")
       .replace(/[*\u200f\u200e]/g, "")
-      .replace(/[ \t]+\n/g, "\n")
-      .replace(/\n{3,}/g, "\n\n")
-      .trim();
+      .replace(/[ \t]+\n/g, "\n"));
   }
 
   function cityViaRss() {

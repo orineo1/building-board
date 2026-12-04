@@ -1,6 +1,6 @@
 // Run with:  node tests/csv.test.js
 const assert = require("assert");
-const { parseCSV, parseDate, messagesFromCSV, hebrewNumeral, weatherInfo } = require("../app.js");
+const { parseCSV, parseDate, messagesFromCSV, hebrewNumeral, weatherInfo, stripLinks } = require("../app.js");
 
 let passed = 0;
 function test(name, fn) {
@@ -79,6 +79,23 @@ test("weather codes", () => {
   assert.strictEqual(weatherInfo(0, 1).text, "בהיר");
   assert.strictEqual(weatherInfo(61, 1).text, "גשם");
   assert.strictEqual(weatherInfo(0, 0).icon, "moon");
+});
+
+test("telegram posts lose link lines and the channel footer", () => {
+  const post = [
+    "אירועי חנוכה ברחובות!",
+    "פרטים נוספים בקישור https://www.rehovot.muni.il/1628/ ותודה",
+    "לחוברת האירועים המלאה >>> https://www.calameo.com/read/0065",
+    "להרשמה מראש >>  https://www.rehovot.muni.il/1628/",
+    "https://www.facebook.com/share/r/1DEjyu5GtE/",
+    "",
+    "חג שמח!",
+    "",
+    "🚨 לקבלת עדכוני חירום ברחובות, הצטרפו לקבוצה השקטה >> https://did.li/9dqDN",
+    "",
+    "📢 כל מה שקורה ברחובות - בקבוצות השקטות לבחירתך 👈🏼 ב\"מידע'לה\" >> https://did.li/ubFOf",
+  ].join("\n");
+  assert.strictEqual(stripLinks(post), "אירועי חנוכה ברחובות!\nפרטים נוספים בקישור  ותודה\n\nחג שמח!");
 });
 
 console.log(`\n${passed} tests passed`);
