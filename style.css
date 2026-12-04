@@ -184,12 +184,44 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 }
 
 .building-name {
+  flex-shrink: 0;
   font-size: 2rem;
   font-weight: 800;
   line-height: 1.1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Shabbat / holiday box (header) ---------- */
+.jcal {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-inline: auto;
+  padding: 0.3rem 0.9rem;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  min-width: 0;
+}
+:root[data-theme="light"] .jcal, :root[data-theme="stone"] .jcal {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: rgba(0, 0, 0, 0.12);
+}
+.jcal[hidden] { display: none; }
+.jcal-icon { display: block; flex-shrink: 0; }
+.jcal-icon:empty { display: none; }
+.jcal-icon svg { display: block; width: 5.2rem; height: 3.75rem; }
+.jcal-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; white-space: nowrap; }
+.jcal-line1 { font-size: 1.15rem; font-weight: 800; }
+.jcal-line2 { font-size: 1rem; font-weight: 700; }
+.jcal-line3 { font-size: 0.85rem; font-weight: 600; opacity: 0.85; }
+.jcal-text > div:empty { display: none; }
+.jcal-time { color: var(--date-heb); font-variant-numeric: tabular-nums; }
+.menorah-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 1.6s ease-in-out infinite alternate; }
+.menorah-flame:nth-child(2n) { animation-delay: -0.7s; }
+@keyframes flicker { from { transform: scale(1, 1); } to { transform: scale(0.88, 1.12); } }
+@media (prefers-reduced-motion: reduce) { .menorah-flame { animation: none; } }
 
 /* ---------- Service-call QR (header) ---------- */
 .service-qr {

@@ -292,6 +292,7 @@
     newsFallbackSourceName: String(cfg.newsFallbackSourceName || cfg.newsSourceName || "חדשות"),
     newsCount: Math.max(1, Number(cfg.newsCount) || 8),
     refreshMinutes: Math.max(1, Number(cfg.refreshMinutes) || 10),
+    jewishCalendar: cfg.jewishCalendar !== false,
     serviceQrUrl: String(cfg.serviceQrUrl || "").trim(),
     serviceQrTitle: String(cfg.serviceQrTitle == null ? "תקלה בבניין?" : cfg.serviceQrTitle).trim(),
     serviceQrText: String(cfg.serviceQrText == null ? "סרקו לפתיחת קריאת שירות" : cfg.serviceQrText).trim(),
@@ -973,6 +974,143 @@
       });
   }
 
+  /* ---------- Shabbat times and holidays (Hebcal) ----------
+   * Hebcal's free Shabbat API (CORS-enabled, no key) gives this week's
+   * candle-lighting and havdalah times, the parasha and holidays for the
+   * building's location. Shabbat times are shown on Friday and Saturday
+   * only; Hanukkah gets a menorah with tonight's candles. */
+  let jcalData = null;
+
+  function ymd(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function loadJewishCalendar() {
+    if (!settings.jewishCalendar) return;
+    const today = ymd(new Date());
+    const cached = cache.get("jcal");
+    if (cached && cached.data && cached.data.day === today && Date.now() - cached.at < 6 * 3600 * 1000) {
+      jcalData = cached.data; renderJewishCalendar(); return;
+    }
+    const [y, m, d] = today.split("-");
+    const url = "https://www.hebcal.com/shabbat?cfg=json&M=on&lg=he" +
+      "&latitude=" + settings.weather.latitude + "&longitude=" + settings.weather.longitude +
+      "&tzid=Asia%2FJerusalem&gy=" + y + "&gm=" + Number(m) + "&gd=" + Number(d);
+    fetchWithTimeout(url, 20000)
+      .then(function (res) { return res.json(); })
+      .then(function (j) {
+        if (!j || !Array.isArray(j.items)) throw new Error("Unexpected Hebcal response");
+        jcalData = { day: today, items: j.items.map(function (it) {
+          return { category: it.category, date: String(it.date || ""), hebrew: String(it.hebrew || ""),
+                   orig: String(it.title_orig || ""), subcat: String(it.subcat || "") };
+        }) };
+        cache.set("jcal", jcalData);
+        renderJewishCalendar();
+      })
+      .catch(function (err) {
+        console.warn("Shabbat/holiday times unavailable, keeping last good data:", err);
+        if (!jcalData && cached && cached.data) { jcalData = cached.data; renderJewishCalendar(); }
+      });
+  }
+
+  /** A menorah (SVG) with `lit` candles burning, added from the right, plus the shamash. */
+  function menorahSvg(lit) {
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 100 72");
+    function add(tag, attrs, parent) {
+      const e = document.createElementNS(NS, tag);
+      Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+      (parent || svg).appendChild(e);
+      return e;
+    }
+    const metal = "#f2c14e";                                   // gold, readable on every header
+    add("path", { d: "M34 70h32l-6-7h-20z", fill: metal });      // base
+    add("rect", { x: 47.5, y: 36, width: 5, height: 28, fill: metal }); // stem
+    add("rect", { x: 3, y: 40, width: 94, height: 4.5, rx: 2.2, fill: metal }); // arms bar
+    const flames = add("g", {});
+    const order = [8, 7, 6, 5, 3, 2, 1, 0];                      // lighting order from the right
+    const wax = ["#ffffff", "#9fd3ff"];
+    for (let i = 0; i < 9; i++) {
+      const x = 6 + i * 11, shamash = i === 4, cupY = shamash ? 26 : 34;
+      if (shamash) add("rect", { x: x - 2, y: cupY + 4, width: 4, height: 40 - cupY - 4, fill: metal });
+      add("rect", { x: x - 4.2, y: cupY, width: 8.4, height: 5, rx: 1.5, fill: metal }); // cup
+      const on = shamash ? lit > 0 : order.indexOf(i) < lit;
+      if (!on) continue;
+      const top = cupY - 13;
+      add("rect", { x: x - 2.4, y: top, width: 4.8, height: 13, rx: 1, fill: shamash ? "#ffffff" : wax[i % 2] });
+      const f = add("g", { class: "menorah-flame" }, flames);
+      add("path", { d: "M" + x + " " + (top - 11) + "c4 4.6 4.6 8 0 10c-4.6-2-4-5.4 0-10z", fill: "#ff9f1a" }, f);
+      add("path", { d: "M" + x + " " + (top - 6.5) + "c2 2.4 2.3 4.2 0 5.3c-2.3-1.1-2-2.9 0-5.3z", fill: "#fff3b0" }, f);
+    }
+    return svg;
+  }
+
+  function hhmm(iso) { const m = /T(\d\d:\d\d)/.exec(iso); return m ? m[1] : ""; }
+
+  function timeSpan(text) { const s = el("span", "jcal-time", text); return s; }
+
+  function setLine(id, parts) {
+    const node = $(id);
+    node.replaceChildren();
+    parts.forEach(function (p) { node.append(typeof p === "string" ? document.createTextNode(p) : p); });
+  }
+
+  function renderJewishCalendar() {
+    const box = $("jcal");
+    if (!settings.jewishCalendar || !jcalData) { box.hidden = true; return; }
+    const now = new Date(), today = ymd(now);
+    const tomorrow = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+    const items = jcalData.items;
+    const lines = [];
+    let icon = null;
+
+    // Shabbat: Friday and Saturday only
+    const dow = now.getDay();
+    if (dow === 5 || dow === 6) {
+      const havdalah = items.filter(function (it) {
+        return it.category === "havdalah" && it.date.slice(0, 10) === (dow === 5 ? tomorrow : today);
+      })[0];
+      const candles = havdalah && items.filter(function (it) {
+        return it.category === "candles" && it.date < havdalah.date;
+      }).pop();
+      const parasha = items.filter(function (it) { return it.category === "parashat"; })[0];
+      if (candles && havdalah) {
+        lines.push(["שבת שלום" + (parasha ? " · " + parasha.hebrew : "")]);
+        lines.push(["כניסה ", timeSpan(hhmm(candles.date)), " · יציאה ", timeSpan(hhmm(havdalah.date))]);
+      }
+    }
+
+    // Hanukkah: tonight's candles (or the 8th day)
+    const chanukah = items.filter(function (it) {
+      return it.category === "holiday" && /^Chanukah/.test(it.orig) && it.date.slice(0, 10) === today;
+    })[0];
+    if (chanukah) {
+      const m = /(\d) Candle/.exec(chanukah.orig);
+      const n = m ? Number(m[1]) : 8;
+      icon = menorahSvg(n);
+      const tonight = n === 1 ? "נר ראשון" : hebrewNumeral(n) + " נרות";
+      if (!m) lines.push(["חנוכה שמח · יום ח׳ – אחרון"]);
+      else if (dow === 5) lines.push(["חנוכה שמח · הערב " + tonight]);   // lit before Shabbat (time above)
+      else if (dow === 6) lines.push(["חנוכה שמח · הערב " + tonight + " ", timeSpan(hhmm(chanukah.date))]);
+      else {
+        lines.push(["חנוכה שמח!"]);
+        lines.push(["הערב " + tonight + " · הדלקה ", timeSpan(hhmm(chanukah.date))]);
+      }
+    } else {
+      // another major holiday today: its name
+      const hol = items.filter(function (it) {
+        return it.category === "holiday" && it.subcat === "major" && it.date.slice(0, 10) === today;
+      })[0];
+      if (hol) lines.push(["חג שמח · " + hol.hebrew]);
+    }
+
+    if (!lines.length) { box.hidden = true; return; }
+    ["jcal-line1", "jcal-line2", "jcal-line3"].forEach(function (id, k) { setLine(id, lines[k] || []); });
+    if (icon) $("jcal-icon").replaceChildren(icon); else $("jcal-icon").replaceChildren();
+    box.hidden = false;
+  }
+
   /* ---------- Service-call QR code ----------
    * Drawn here from the link in config.js (vendor/qrcode.js, MIT), as SVG
    * squares: no outside service, so it shows even with no internet. */
@@ -1007,6 +1145,9 @@
 
   /* ---------- Start ---------- */
   renderServiceQr();
+  loadJewishCalendar();
+  setInterval(renderJewishCalendar, 60 * 1000);           // Friday/Saturday switch, new day
+  setInterval(loadJewishCalendar, 60 * 60 * 1000);        // refetch when the cached day is stale
 
   function refreshAll() {
     loadMessages();

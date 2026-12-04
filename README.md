@@ -7,7 +7,8 @@ A web page shown on the TV (or tablet) in the building lobby. It shows:
 3. **City updates** from the municipality's Telegram channel ([t.me/rehovotinfo](https://t.me/rehovotinfo)): the latest posts, one at a time, in a box under the weather.
 4. **News headlines about Rehovot** (Google News; national headlines when there's no local news): in a scrolling ticker along the bottom of the screen.
 5. **A QR code for reporting a fault** ("תקלה בבניין?"), at the top of the screen. Residents scan it with their phone to open a service call with the maintenance company.
-6. **A clock and today's date**: both Gregorian and Hebrew.
+6. **Shabbat times and holidays**, at the top of the screen: Shabbat entry and exit times for Rehovot (on Friday and Saturday only) and the parasha; on Hanukkah a menorah with tonight's candles and the lighting time; on other holidays a "חג שמח" greeting.
+7. **A clock and today's date**: both Gregorian and Hebrew.
 
 The page itself is in Hebrew and reads right to left.
 
@@ -102,6 +103,7 @@ While the link is empty, the screen shows 3 example messages and a small note ex
 |---|---|
 | `theme` | The day design: `fresh` (green), `light`, `warm`, `stone` or `dark` |
 | `nightTheme`, `nightFrom`, `nightTo` | The design used at night and its hours (default: `dark` from 23 to 6). `nightTheme: ""` = the same design all day |
+| `jewishCalendar` | `true` = show Shabbat times (Friday and Saturday) and holidays at the top. `false` = hide them |
 | `serviceQrUrl` | The link inside the QR code for fault reports. Leave it empty (`""`) to remove the QR box |
 | `serviceQrTitle`, `serviceQrText` | The two lines of text beside the QR code. Leave both empty (`""`) to show only the code |
 | `weather` | The city and its location (latitude/longitude) for the forecast |
@@ -185,4 +187,5 @@ The news comes through a free outside service. If it's unavailable, the ticker i
 - Weather: [Open-Meteo](https://open-meteo.com) (free, no API key). News: the Google News Israel RSS feed through `api.rss2json.com`, falling back to `api.allorigins.win` if that fails. City updates: the Telegram channel as RSS via RSSHub (`rsshub.app`) through `api.rss2json.com`, falling back to the public `t.me/s/<channel>` page through `api.allorigins.win`.
 - The last good data is saved in localStorage, so even after a reload with no network the screen is never blank.
 - The QR code is drawn in the browser by `vendor/qrcode.js` ([qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), MIT licence), so it needs no outside service.
+- Shabbat and holiday times: [Hebcal](https://www.hebcal.com) (free, no API key), for the location in `weather`.
 - Tests for the CSV parser: `node tests/csv.test.js`
