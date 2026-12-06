@@ -5,7 +5,7 @@ A web page shown on the TV (or tablet) in the building lobby. It shows:
 1. **Messages from the building committee**: edited in an ordinary Google Sheet, no GitHub account needed.
 2. **Today's weather in Rehovot**: temperature, description, high and low, and chance of rain.
 3. **City updates** from the municipality's Telegram channel ([t.me/rehovotinfo](https://t.me/rehovotinfo)): the latest posts, one at a time, in a box under the weather.
-4. **News headlines about Rehovot** (Google News; national headlines when there's no local news): in a scrolling ticker along the bottom of the screen.
+4. **News headlines from Israel** (Google News Israel): in a scrolling ticker along the bottom of the screen.
 5. **A QR code for reporting a fault** ("תקלה בבניין?"), at the top of the screen. Residents scan it with their phone to open a service call with the maintenance company.
 6. **Shabbat times and holidays**, at the top of the screen: Shabbat entry and exit times for Rehovot (on Friday and Saturday only) and the parasha; on Hanukkah a menorah with tonight's candles and the lighting time; on other holidays a "חג שמח" greeting.
 7. **A clock and today's date**: both Gregorian and Hebrew.
