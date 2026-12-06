@@ -291,6 +291,11 @@
     cityUpdatesTitle: String(cfg.cityUpdatesTitle || "עדכוני העירייה"),
     newsFallbackSourceName: String(cfg.newsFallbackSourceName || cfg.newsSourceName || "חדשות"),
     newsCount: Math.max(1, Number(cfg.newsCount) || 8),
+    newsLocalRssUrl: String(cfg.newsLocalRssUrl || "").trim(),
+    newsLocalTag: String(cfg.newsLocalTag || "").trim(),
+    newsBlockedSources: (Array.isArray(cfg.newsBlockedSources) ? cfg.newsBlockedSources : [])
+      .map(function (x) { return String(x || "").trim(); }).filter(Boolean),
+    newsLocalCount: Math.max(0, cfg.newsLocalCount == null ? 4 : Number(cfg.newsLocalCount) || 0),
     refreshMinutes: Math.max(1, Number(cfg.refreshMinutes) || 10),
     jewishCalendar: cfg.jewishCalendar !== false,
     serviceQrUrl: String(cfg.serviceQrUrl || "").trim(),
@@ -683,14 +688,16 @@
   }
 
   /** Google News titles end with " - <outlet>"; show the outlet smaller after the headline. */
-  function tickerItem(title) {
+  function tickerItem(entry) {
     const item = el("span", "ticker-item");
+    const title = typeof entry === "string" ? entry : String(entry && entry.t || "");
+    if (entry && entry.local && settings.newsLocalTag) item.appendChild(el("span", "ticker-tag", settings.newsLocalTag));
     const m = title.match(/^(.*\S)\s+[-–—]\s+([^-–—]{2,40})$/);
     if (m) {
       item.appendChild(document.createTextNode(m[1]));
       item.appendChild(el("span", "ticker-source", m[2]));
     } else {
-      item.textContent = title;
+      item.appendChild(document.createTextNode(title));
     }
     return item;
   }
@@ -729,15 +736,26 @@
     track.style.animation = "";
   }
 
-  function cleanTitles(list) {
+  /** The outlet name Google News puts at the end of a headline ("… - הארץ"), or "". */
+  function headlineSource(title) {
+    const m = /\s[-–—]\s+([^-–—]{2,40})$/.exec(title);
+    return m ? m[1].trim() : "";
+  }
+
+  function isBlockedSource(title) {
+    const src = headlineSource(title);
+    return !!src && settings.newsBlockedSources.some(function (b) { return src === b || src.indexOf(b) === 0; });
+  }
+
+  function cleanTitles(list, max) {
     return list
       .map(function (t) { return decodeEntities(String(t || "")).replace(/\s+/g, " ").trim(); })
-      .filter(Boolean)
-      .slice(0, settings.newsCount);
+      .filter(function (t) { return t && !isBlockedSource(t); })
+      .slice(0, max || settings.newsCount);
   }
 
   /** Headlines of one feed: rss2json first, allorigins if that fails. Rejects if there are none. */
-  function fetchFeed(feedUrl) {
+  function fetchFeed(feedUrl, max) {
     // Write Hebrew and other non-ASCII characters in the address as %XX, so
     // every proxy passes the address on to the feed unchanged.
     try { feedUrl = new URL(feedUrl).href; } catch (e) { /* keep as written */ }
@@ -747,7 +765,7 @@
         return newsViaAllOrigins(feedUrl);
       })
       .then(function (titles) {
-        titles = cleanTitles(titles);
+        titles = cleanTitles(titles, max);
         if (!titles.length) {
           const empty = new Error("No headlines in " + feedUrl);
           empty.empty = true; // the feed answered, it just has nothing right now
@@ -759,29 +777,62 @@
 
   const MAIN_NEWS_KEEP_MS = 6 * 3600 * 1000;
 
-  function loadNews() {
+  /** National headlines; on a short failure keep the last ones (6h), then the fallback feed if set. */
+  function nationalNews() {
     const main = settings.newsRssUrl, fallback = settings.newsFallbackRssUrl;
+    if (!main) return Promise.resolve([]);
     return fetchFeed(main)
       .then(function (titles) {
-        const news = { titles: titles, label: settings.newsSourceName };
-        cache.set("newsMain", news); // last good headlines of the main feed
-        return news;
+        cache.set("newsMain", { titles: titles });
+        return titles;
       })
       .catch(function (err) {
-        if (!fallback || fallback === main) throw err;
-        // A short failure (a proxy hiccup) is not a reason to switch feeds:
-        // keep the main feed's last headlines for up to 6 hours.
-        if (!err.empty) {
-          const last = cache.get("newsMain");
-          if (last && last.data && Array.isArray(last.data.titles) && Date.now() - last.at < MAIN_NEWS_KEEP_MS) {
-            console.warn("Main news feed unavailable, keeping its last headlines:", err);
-            return last.data;
-          }
+        const last = cache.get("newsMain");
+        if (!err.empty && last && last.data && Array.isArray(last.data.titles) && Date.now() - last.at < MAIN_NEWS_KEEP_MS) {
+          console.warn("National news unavailable, keeping its last headlines:", err);
+          return last.data.titles;
         }
-        // The main feed is empty (e.g. a quiet day for local news) or down for long: use the fallback.
-        console.warn("Main news feed empty or unavailable, using the fallback feed:", err);
-        return fetchFeed(fallback)
-          .then(function (titles) { return { titles: titles, label: settings.newsFallbackSourceName }; });
+        if (!fallback || fallback === main) throw err;
+        console.warn("National news empty or unavailable, using the fallback feed:", err);
+        return fetchFeed(fallback);
+      });
+  }
+
+  /** Local headlines (tagged on screen). None this week, or unavailable for long → none. */
+  function localNews() {
+    if (!settings.newsLocalRssUrl || !settings.newsLocalCount) return Promise.resolve([]);
+    return fetchFeed(settings.newsLocalRssUrl, settings.newsLocalCount)
+      .then(function (titles) { cache.set("newsLocal", titles); return titles; })
+      .catch(function (err) {
+        if (err.empty) return [];
+        const last = cache.get("newsLocal");
+        if (last && Array.isArray(last.data) && Date.now() - last.at < MAIN_NEWS_KEEP_MS) return last.data;
+        console.warn("Local news unavailable:", err);
+        return [];
+      });
+  }
+
+  /** One local headline after every few national ones, starting with a local one. */
+  function mixNews(national, local) {
+    const out = [];
+    const step = local.length ? Math.max(1, Math.round(national.length / local.length)) : Infinity;
+    let li = 0;
+    if (local.length) out.push({ t: local[li++], local: true });
+    national.forEach(function (t, i) {
+      out.push({ t: t, local: false });
+      if ((i + 1) % step === 0 && li < local.length) out.push({ t: local[li++], local: true });
+    });
+    while (li < local.length) out.push({ t: local[li++], local: true });
+    return out;
+  }
+
+  function loadNews() {
+    const settled = function (p) { return p.then(function (v) { return v; }, function () { return []; }); };
+    return Promise.all([settled(nationalNews()), localNews()])
+      .then(function (both) {
+        const items = mixNews(both[0], both[1]);
+        if (!items.length) throw new Error("No headlines from any news feed");
+        return { titles: items, label: settings.newsSourceName };
       })
       .then(function (news) {
         cache.set("news", news);

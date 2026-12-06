@@ -112,6 +112,8 @@ While the link is empty, the screen shows 3 example messages and a small note ex
 | `newsFallbackRssUrl`, `newsFallbackSourceName` | A second feed (and its label) shown when the main feed has no headlines, e.g. on a quiet day for local news |
 | `telegramChannel` | The public Telegram channel for the "עדכוני העירייה" box (the name after `t.me/`). Default: `rehovotinfo`. Leave it empty (`""`) to remove the box |
 | `cityUpdatesTitle` | The title of that box |
+| `newsLocalRssUrl`, `newsLocalTag`, `newsLocalCount` | Local headlines mixed into the ticker, each with a small tag (default: this week's Rehovot news, tag "רחובות", up to 4). Empty address = national news only |
+| `newsBlockedSources` | News sites never shown in the ticker, by the name at the end of the headline. Default: `["הארץ"]` |
 | `newsCount` | How many news headlines to show (default: 8) |
 | `refreshMinutes` | How often, in minutes, to refresh the data (default: 10) |
 | `reloadPageMinutes` | Reload the whole page every this many minutes (for example `60`). `0` = only once a day, after 03:00 (default) |
