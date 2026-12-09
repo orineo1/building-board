@@ -1098,13 +1098,12 @@
   }
 
   /* Holidays other than Hanukkah: matched on Hebcal's English title. */
-  const chm = function (t) { return /CH''M|Chol/.test(t); };
   const HOLIDAYS = [
     { re: /^(Erev )?Rosh Hashana/, icon: "apple", greet: function () { return "שנה טובה ומתוקה"; } },
     { re: /^(Erev )?Yom Kippur/, icon: null, greet: function () { return "גמר חתימה טובה"; } },
     { re: /^(Erev )?Sukkot|^Shmini Atzeret|^Simchat Torah/, icon: "sukkah",
-      greet: function (t) { return chm(t) ? "מועדים לשמחה" : /^(Erev )?Sukkot/.test(t) ? "חג סוכות שמח" : "חג שמח"; } },
-    { re: /^(Erev )?Pesach/, icon: "matzah", greet: function (t) { return chm(t) ? "מועדים לשמחה" : "חג פסח שמח"; } },
+      greet: function (t) { return /^(Erev )?Sukkot/.test(t) ? "חג סוכות שמח" : "חג שמח"; }, plain: true },
+    { re: /^(Erev )?Pesach/, icon: "matzah", greet: function () { return "חג פסח שמח"; }, plain: true },
     { re: /^(Erev )?Shavuot/, icon: "wheat", greet: function () { return "חג שבועות שמח"; } },
     { re: /^(Erev )?Purim|^Shushan Purim/, icon: "mask", greet: function () { return "פורים שמח"; } },
     { re: /^Yom HaAtzma/, icon: "flag", greet: function () { return "יום עצמאות שמח"; } }
@@ -1207,12 +1206,15 @@
     // Shabbat: Friday and Saturday only
     const dow = now.getDay();
     if (dow === 5 || dow === 6) {
-      const havdalah = items.filter(function (it) {
-        return it.category === "havdalah" && it.date.slice(0, 10) === (dow === 5 ? tomorrow : today);
+      // Friday: tonight's candles. Saturday: last night's. The end is the first havdalah after
+      // them – on Sunday when a holiday follows Shabbat (e.g. Rosh Hashana).
+      const yesterday = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+      const candles = items.filter(function (it) {
+        return it.category === "candles" && it.date.slice(0, 10) === (dow === 5 ? today : yesterday);
       })[0];
-      const candles = havdalah && items.filter(function (it) {
-        return it.category === "candles" && it.date < havdalah.date;
-      }).pop();
+      const havdalah = candles && items.filter(function (it) {
+        return it.category === "havdalah" && it.date > candles.date;
+      })[0];
       const parasha = items.filter(function (it) { return it.category === "parashat"; })[0];
       if (candles && havdalah) {
         lines.push(["שבת שלום" + (parasha ? " · " + parasha.hebrew : "")]);
@@ -1250,13 +1252,30 @@
       }
       if (hol) {
         const greet = kind.greet(hol.orig);
-        const name = hol.hebrew;
+        // Sukkot and Pesach: just "סוכות" / "פסח" – no day letter, no (חוה״מ)
+        const name = kind.plain ? hol.hebrew.replace(/\s*\(.*\)\s*$/, "").replace(/\s+[א-ת]{1,2}׳$/, "") : hol.hebrew;
         if (kind.icon) icon = holidaySvg(kind.icon);
         if (lines.length) lines.push([greet + (greet.indexOf(name) >= 0 ? "" : " · " + name)]);
         else {
           lines.push([greet + (lines.length ? "" : "!")]);
           if (greet.indexOf(name) < 0) lines.push([name]);
         }
+      }
+    }
+
+    // Holiday eve / holiday end on a weekday (Friday and Saturday already show Shabbat times)
+    if (dow !== 5 && dow !== 6) {
+      const at = function (cat) {
+        return items.filter(function (it) { return it.category === cat && it.date.slice(0, 10) === today; })[0];
+      };
+      const candles = at("candles"), havdalah = at("havdalah");
+      const fast = items.some(function (it) { return it.category === "holiday" && /^Yom Kippur/.test(it.orig) && it.date.slice(0, 10) === today; });
+      const parts = [];
+      if (havdalah) parts.push(fast ? "צאת הצום " : "צאת החג ", timeSpan(hhmm(havdalah.date)));
+      if (candles) { if (parts.length) parts.push(" · "); parts.push("הדלקת נרות ", timeSpan(hhmm(candles.date))); }
+      if (parts.length) {
+        if (lines.length < 3) lines.push(parts);
+        else lines[2] = lines[2].concat([" · "], parts);
       }
     }
 
