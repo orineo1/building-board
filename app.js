@@ -1097,6 +1097,94 @@
     return svg;
   }
 
+  /* Holidays other than Hanukkah: matched on Hebcal's English title. */
+  const chm = function (t) { return /CH''M|Chol/.test(t); };
+  const HOLIDAYS = [
+    { re: /^(Erev )?Rosh Hashana/, icon: "apple", greet: function () { return "שנה טובה ומתוקה"; } },
+    { re: /^(Erev )?Yom Kippur/, icon: null, greet: function () { return "גמר חתימה טובה"; } },
+    { re: /^(Erev )?Sukkot|^Shmini Atzeret|^Simchat Torah/, icon: "sukkah",
+      greet: function (t) { return chm(t) ? "מועדים לשמחה" : /^(Erev )?Sukkot/.test(t) ? "חג סוכות שמח" : "חג שמח"; } },
+    { re: /^(Erev )?Pesach/, icon: "matzah", greet: function (t) { return chm(t) ? "מועדים לשמחה" : "חג פסח שמח"; } },
+    { re: /^(Erev )?Shavuot/, icon: "wheat", greet: function () { return "חג שבועות שמח"; } },
+    { re: /^(Erev )?Purim|^Shushan Purim/, icon: "mask", greet: function () { return "פורים שמח"; } },
+    { re: /^Yom HaAtzma/, icon: "flag", greet: function () { return "יום עצמאות שמח"; } }
+  ];
+
+  /** Small holiday drawings (SVG), same size as the menorah. */
+  function holidaySvg(kind) {
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 100 72");
+    function add(tag, attrs) {
+      const e = document.createElementNS(NS, tag);
+      Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+      svg.appendChild(e);
+      return e;
+    }
+    if (kind === "sukkah") {
+      add("rect", { x: 18, y: 26, width: 64, height: 42, fill: "#f6e7c8" });                       // walls
+      add("rect", { x: 14, y: 22, width: 5, height: 48, rx: 1, fill: "#b07a45" });                 // posts
+      add("rect", { x: 81, y: 22, width: 5, height: 48, rx: 1, fill: "#b07a45" });
+      add("rect", { x: 46, y: 40, width: 18, height: 28, fill: "#d9b98a" });                       // door
+      for (let i = 0; i < 9; i++) {                                                                 // schach
+        add("ellipse", { cx: 14 + i * 9, cy: 20 + (i % 2) * 3, rx: 9, ry: 5, fill: i % 2 ? "#2e8b3e" : "#4caf50" });
+      }
+      [[28, "#e53935"], [38, "#ffb300"], [72, "#8e24aa"]].forEach(function (d, i) {                // decorations
+        add("line", { x1: d[0], y1: 25, x2: d[0], y2: 31 + i * 2, stroke: "#8d6e63", "stroke-width": 1 });
+        add("circle", { cx: d[0], cy: 34 + i * 2, r: 3.5, fill: d[1] });
+      });
+    } else if (kind === "matzah") {
+      [[22, 14, -6], [30, 22, 4]].forEach(function (m) {
+        const g = add("g", { transform: "rotate(" + m[2] + " 50 40)" });
+        const sq = document.createElementNS(NS, "rect");
+        [["x", m[0]], ["y", m[1]], ["width", 48], ["height", 44], ["rx", 4], ["fill", "#e9c88e"], ["stroke", "#b98a4b"], ["stroke-width", 1.5]]
+          .forEach(function (a) { sq.setAttribute(a[0], a[1]); });
+        g.appendChild(sq);
+        for (let row = 0; row < 5; row++) for (let col = 0; col < 6; col++) {
+          const c = document.createElementNS(NS, "circle");
+          c.setAttribute("cx", m[0] + 6 + col * 7.2); c.setAttribute("cy", m[1] + 6 + row * 8);
+          c.setAttribute("r", 1.2); c.setAttribute("fill", "#9c6a2f");
+          g.appendChild(c);
+        }
+      });
+    } else if (kind === "mask") {
+      add("path", { d: "M14 26c10-8 26-8 36 0c10-8 26-8 36 0c0 16-8 26-20 26c-8 0-12-6-16-10c-4 4-8 10-16 10c-12 0-20-10-20-26z",
+                    fill: "#8e44ad", stroke: "#f2c14e", "stroke-width": 2.5 });
+      add("ellipse", { cx: 32, cy: 34, rx: 8, ry: 5.5, fill: "rgba(0,0,0,.55)" });
+      add("ellipse", { cx: 68, cy: 34, rx: 8, ry: 5.5, fill: "rgba(0,0,0,.55)" });
+      add("rect", { x: 84, y: 38, width: 3.5, height: 32, rx: 1.5, fill: "#f2c14e", transform: "rotate(-20 86 38)" }); // stick
+      [[12, 8, "#e53935"], [50, 6, "#4caf50"], [90, 10, "#ffb300"], [8, 60, "#29b6f6"]].forEach(function (c) {
+        add("circle", { cx: c[0], cy: c[1], r: 2.5, fill: c[2] });                                // confetti
+      });
+    } else if (kind === "apple") {
+      add("path", { d: "M40 26c-10-6-26 0-26 18c0 16 12 26 20 26c3 0 5-2 6-2s3 2 6 2c8 0 20-10 20-26c0-18-16-24-26-18z", fill: "#e53935" });
+      add("path", { d: "M40 26c0-8 2-14 6-18", stroke: "#6d4c41", "stroke-width": 2.5, fill: "none" });
+      add("path", { d: "M44 14c6-8 16-6 18-2c-6 4-12 5-18 2z", fill: "#4caf50" });
+      add("path", { d: "M70 44h22l-3 24h-16z", fill: "#ffb300" });                                  // honey jar
+      add("rect", { x: 68, y: 38, width: 26, height: 7, rx: 2, fill: "#b07a45" });
+    } else if (kind === "wheat") {
+      [[34, -14], [50, 0], [66, 14]].forEach(function (w) {
+        const g = add("g", { transform: "rotate(" + w[1] + " " + w[0] + " 70)" });
+        const stem = document.createElementNS(NS, "line");
+        [["x1", w[0]], ["y1", 70], ["x2", w[0]], ["y2", 14], ["stroke", "#c99a2e"], ["stroke-width", 2.5]].forEach(function (a) { stem.setAttribute(a[0], a[1]); });
+        g.appendChild(stem);
+        for (let k = 0; k < 5; k++) [-1, 1].forEach(function (side) {
+          const e = document.createElementNS(NS, "ellipse");
+          [["cx", w[0] + side * 4], ["cy", 16 + k * 7], ["rx", 3.2], ["ry", 5.5], ["fill", "#f2c14e"],
+           ["transform", "rotate(" + side * 25 + " " + (w[0] + side * 4) + " " + (16 + k * 7) + ")"]].forEach(function (a) { e.setAttribute(a[0], a[1]); });
+          g.appendChild(e);
+        });
+      });
+    } else if (kind === "flag") {
+      add("rect", { x: 14, y: 10, width: 72, height: 52, rx: 2, fill: "#ffffff", stroke: "#d0d7e2", "stroke-width": 1 });
+      add("rect", { x: 14, y: 16, width: 72, height: 7, fill: "#0038b8" });
+      add("rect", { x: 14, y: 49, width: 72, height: 7, fill: "#0038b8" });
+      add("path", { d: "M50 25l9 15.5h-18z", fill: "none", stroke: "#0038b8", "stroke-width": 2.6 });
+      add("path", { d: "M50 46l9-15.5h-18z", fill: "none", stroke: "#0038b8", "stroke-width": 2.6 });
+    }
+    return svg;
+  }
+
   function hhmm(iso) { const m = /T(\d\d:\d\d)/.exec(iso); return m ? m[1] : ""; }
 
   function timeSpan(text) { const s = el("span", "jcal-time", text); return s; }
@@ -1149,11 +1237,27 @@
         lines.push(["הערב " + tonight + " · הדלקה ", timeSpan(hhmm(chanukah.date))]);
       }
     } else {
-      // another major holiday today: its name
-      const hol = items.filter(function (it) {
-        return it.category === "holiday" && it.subcat === "major" && it.date.slice(0, 10) === today;
-      })[0];
-      if (hol) lines.push(["חג שמח · " + hol.hebrew]);
+      // another holiday today: its drawing and greeting
+      const todays = items.filter(function (it) { return it.category === "holiday" && it.date.slice(0, 10) === today; });
+      let hol = null, kind = null;
+      for (let k = 0; k < HOLIDAYS.length && !hol; k++) {
+        hol = todays.filter(function (it) { return HOLIDAYS[k].re.test(it.orig); })[0] || null;
+        if (hol) kind = HOLIDAYS[k];
+      }
+      if (!hol) {
+        hol = todays.filter(function (it) { return it.subcat === "major"; })[0] || null;
+        kind = hol ? { greet: function () { return "חג שמח"; } } : null;
+      }
+      if (hol) {
+        const greet = kind.greet(hol.orig);
+        const name = hol.hebrew;
+        if (kind.icon) icon = holidaySvg(kind.icon);
+        if (lines.length) lines.push([greet + (greet.indexOf(name) >= 0 ? "" : " · " + name)]);
+        else {
+          lines.push([greet + (lines.length ? "" : "!")]);
+          if (greet.indexOf(name) < 0) lines.push([name]);
+        }
+      }
     }
 
     if (!lines.length) { box.hidden = true; return; }
