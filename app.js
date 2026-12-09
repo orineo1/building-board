@@ -1140,7 +1140,7 @@
       const m = /(\d) Candle/.exec(chanukah.orig);
       const n = m ? Number(m[1]) : 8;
       icon = menorahSvg(n);
-      const tonight = n === 1 ? "נר ראשון" : hebrewNumeral(n) + " נרות";
+      const tonight = "נר " + ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שביעי", "שמיני"][n - 1];
       if (!m) lines.push(["חנוכה שמח · יום ח׳ – אחרון"]);
       else if (dow === 5) lines.push(["חנוכה שמח · הערב " + tonight]);   // lit before Shabbat (time above)
       else if (dow === 6) lines.push(["חנוכה שמח · הערב " + tonight + " ", timeSpan(hhmm(chanukah.date))]);
