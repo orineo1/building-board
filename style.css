@@ -177,7 +177,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   align-items: center;
   justify-content: space-between;
   gap: var(--gap);
-  padding: 0.4rem var(--gap);
+  padding: 0.25rem var(--gap);
   background: var(--header-bg);
   color: var(--header-text);
   border-bottom: 4px solid var(--header-line);
@@ -185,7 +185,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 
 .building-name {
   flex-shrink: 0;
-  font-size: 2rem;
+  font-size: 1.7rem;
   font-weight: 800;
   line-height: 1.1;
   min-width: 0;
@@ -198,7 +198,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   align-items: center;
   gap: 0.7rem;
   margin-inline: auto;
-  padding: 0.3rem 0.9rem;
+  padding: 0.15rem 0.8rem;
   border-radius: var(--radius);
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.25);
@@ -211,11 +211,11 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 .jcal[hidden] { display: none; }
 .jcal-icon { display: block; flex-shrink: 0; }
 .jcal-icon:empty { display: none; }
-.jcal-icon svg { display: block; width: 5.2rem; height: 3.75rem; }
-.jcal-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; white-space: nowrap; }
-.jcal-line1 { font-size: 1.15rem; font-weight: 800; }
-.jcal-line2 { font-size: 1rem; font-weight: 700; }
-.jcal-line3 { font-size: 0.85rem; font-weight: 600; opacity: 0.85; }
+.jcal-icon svg { display: block; width: 4.2rem; height: 3rem; }
+.jcal-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; white-space: nowrap; }
+.jcal-line1 { font-size: 1rem; font-weight: 800; }
+.jcal-line2 { font-size: 0.88rem; font-weight: 700; }
+.jcal-line3 { font-size: 0.78rem; font-weight: 600; opacity: 0.85; }
 .jcal-text > div:empty { display: none; }
 .jcal-time { color: var(--date-heb); font-variant-numeric: tabular-nums; }
 .menorah-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 1.6s ease-in-out infinite alternate; }
@@ -260,7 +260,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 }
 
 .clock {
-  font-size: 3rem;
+  font-size: 2.4rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -268,8 +268,8 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 }
 
 .dates { text-align: start; }
-.date-greg { font-size: 1.1rem; font-weight: 700; }
-.date-heb { font-size: 1.1rem; color: var(--date-heb); font-weight: 500; }
+.date-greg { font-size: 0.95rem; font-weight: 700; }
+.date-heb { font-size: 0.95rem; color: var(--date-heb); font-weight: 500; }
 
 /* ---------- Main layout ---------- */
 .layout {
