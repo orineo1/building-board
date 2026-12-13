@@ -12,7 +12,7 @@ const CONFIG = {
 
   // עיצוב לילה: בין השעות האלה המסך עובר לעיצוב כהה (קל לעיניים ושומר על המסך).
   // nightTheme ריק ("") = בלי מעבר, אותו עיצוב כל היום.
-  nightTheme: "dark",
+  nightTheme: "",
   nightFrom: 23,
   nightTo: 6,
 
