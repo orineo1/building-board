@@ -178,7 +178,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--gap);
+  gap: 2.5rem;                    /* breathing room between name, Shabbat box and clock */
   padding: 0.25rem var(--gap);
   background: var(--header-bg);
   color: var(--header-text);
@@ -187,7 +187,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 
 .building-name {
   flex-shrink: 0;
-  font-size: 2.2rem;
+  font-size: 1.95rem;
   font-weight: 800;
   line-height: 1.1;
   min-width: 0;
@@ -213,11 +213,11 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 .jcal[hidden] { display: none; }
 .jcal-icon { display: block; flex-shrink: 0; }
 .jcal-icon:empty { display: none; }
-.jcal-icon svg { display: block; width: 4.6rem; height: 3.4rem; }
+.jcal-icon svg { display: block; width: 4.2rem; height: 3.1rem; }
 .jcal-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; white-space: nowrap; }
-.jcal-line1 { font-size: 1.3rem; font-weight: 800; }
-.jcal-line2 { font-size: 1.15rem; font-weight: 700; }
-.jcal-line3 { font-size: 1rem; font-weight: 600; opacity: 0.85; }
+.jcal-line1 { font-size: 1.12rem; font-weight: 800; }
+.jcal-line2 { font-size: 1rem; font-weight: 700; }
+.jcal-line3 { font-size: 0.9rem; font-weight: 600; opacity: 0.85; }
 .jcal-text > div:empty { display: none; }
 .jcal-time { color: var(--date-heb); font-variant-numeric: tabular-nums; }
 .menorah-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 1.6s ease-in-out infinite alternate; }
@@ -262,7 +262,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 }
 
 .clock {
-  font-size: 3rem;
+  font-size: 2.7rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -270,8 +270,8 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 }
 
 .dates { text-align: start; }
-.date-greg { font-size: 1.2rem; font-weight: 700; }
-.date-heb { font-size: 1.2rem; color: var(--date-heb); font-weight: 700; }
+.date-greg { font-size: 1.05rem; font-weight: 700; }
+.date-heb { font-size: 1.05rem; color: var(--date-heb); font-weight: 700; }
 
 /* ---------- Main layout ---------- */
 .layout {
