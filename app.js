@@ -1120,7 +1120,23 @@
       svg.appendChild(e);
       return e;
     }
-    if (kind === "sukkah") {
+    if (kind === "candles") {                                                                       // Shabbat candles
+      add("ellipse", { cx: 50, cy: 66, rx: 34, ry: 4.5, fill: "#f2c14e" });                         // tray
+      [36, 64].forEach(function (x) {
+        add("rect", { x: x - 7, y: 57, width: 14, height: 8, rx: 2, fill: "#f2c14e" });             // holder
+        add("rect", { x: x - 4.5, y: 24, width: 9, height: 34, rx: 1.5, fill: "#ffffff" });         // candle
+        add("rect", { x: x - 0.6, y: 18, width: 1.2, height: 6, fill: "#5a4630" });                 // wick
+        const f = document.createElementNS(NS, "g");
+        f.setAttribute("class", "menorah-flame");
+        svg.appendChild(f);
+        [["M" + x + " 2c6 7 7 12 0 16c-7-4-6-9 0-16z", "#ff9f1a"], ["M" + x + " 9c3 3.6 3.4 6.3 0 8c-3.4-1.7-3-4.4 0-8z", "#fff3b0"]]
+          .forEach(function (d) {
+            const e = document.createElementNS(NS, "path");
+            e.setAttribute("d", d[0]); e.setAttribute("fill", d[1]);
+            f.appendChild(e);
+          });
+      });
+    } else if (kind === "sukkah") {
       add("rect", { x: 18, y: 26, width: 64, height: 42, fill: "#f6e7c8" });                       // walls
       add("rect", { x: 14, y: 22, width: 5, height: 48, rx: 1, fill: "#b07a45" });                 // posts
       add("rect", { x: 81, y: 22, width: 5, height: 48, rx: 1, fill: "#b07a45" });
@@ -1219,6 +1235,7 @@
       if (candles && havdalah) {
         lines.push(["שבת שלום" + (parasha ? " · " + parasha.hebrew : "")]);
         lines.push(["כניסה ", timeSpan(hhmm(candles.date)), " · יציאה ", timeSpan(hhmm(havdalah.date))]);
+        icon = holidaySvg("candles");                       // a holiday drawing below replaces it
       }
     }
 
