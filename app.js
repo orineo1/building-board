@@ -1121,6 +1121,8 @@
       return e;
     }
     if (kind === "candles") {                                                                       // Shabbat candles
+      svg.setAttribute("viewBox", "14 0 72 72");                                                    // trim the empty sides
+      svg.setAttribute("class", "candles");
       add("ellipse", { cx: 50, cy: 66, rx: 34, ry: 4.5, fill: "#f2c14e" });                         // tray
       [36, 64].forEach(function (x) {
         add("rect", { x: x - 7, y: 57, width: 14, height: 8, rx: 2, fill: "#f2c14e" });             // holder
